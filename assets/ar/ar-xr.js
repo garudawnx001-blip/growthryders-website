@@ -1,5 +1,5 @@
 /* Growthryders AR viewer (WebXR, Chrome on Android with ARCore).
-   Floor ring -> tap to place -> anchored pump with one-tap Assembled / Exploded / Cutaway / Flow / Rotate / Move.
+   Product is visible at once where the phone points (real floor if detected, assumed floor otherwise) -> Place here -> anchored pump with one-tap Assembled / Exploded / Cutaway / Flow / Rotate / Move.
    Uses the same engineered pump and the same explode, section and flow logic as the 3D viewer.
    Requires THREE r128 + machines.js (window.__neutral = true). Exposes window.GRYAR.start(). */
 (function (global) {
@@ -91,78 +91,97 @@
 
   async function start(ui) {
     const B = build();
-    const { renderer, scene, camera, root, turn, rig, plane, parts, order, localPlane, D, reticle } = B;
+    const { renderer, scene, camera, root, turn, reticle } = B;
     const st = { ex: 0, cut: 0, flow: 0 }, goal = { ex: 0, cut: 0, flow: 0 };
-    let placed = false, anchor = null, lastHit = null, hitSource = null, spinA = 0, turnGoal = 0, last = 0;
-    const tmp = new T.Vector3();
+    let placed = false, wantPlace = false, anchor = null, hitSource = null, spinA = 0, turnGoal = 0, last = 0;
+    let floorY = null, floorReal = false, realNow = false, freshHit = null, havePose = false, yFix = 0;
+    const EYE = 1.25;                                   // assumed phone height above the floor until the real floor is seen
+    const pos = new T.Vector3(), target = new T.Vector3(), vp = new T.Vector3(), dir = new T.Vector3(), q = new T.Quaternion(), up = new T.Vector3();
+    const hm = new T.Matrix4();
 
+    // hit-test is optional: the product shows and can be placed even if the phone never detects the floor
     const session = await navigator.xr.requestSession('immersive-ar', {
-      requiredFeatures: ['hit-test'],
-      optionalFeatures: ['dom-overlay', 'anchors', 'light-estimation'],
+      optionalFeatures: ['hit-test', 'dom-overlay', 'anchors', 'light-estimation'],
       domOverlay: { root: ui.overlay }
     });
     renderer.xr.setReferenceSpaceType('local');
     await renderer.xr.setSession(session);
-    const viewerSpace = await session.requestReferenceSpace('viewer');
-    hitSource = await session.requestHitTestSource({ space: viewerSpace });
+    try { const viewerSpace = await session.requestReferenceSpace('viewer'); hitSource = await session.requestHitTestSource({ space: viewerSpace }); } catch (e) { hitSource = null; }
 
     function setMode(m) { Object.assign(goal, MODES[m]); ui.setActive(m); }
-    function place() {
-      if (!lastHit || placed) return;
-      try {
-        placed = true; reticle.visible = false; root.visible = true;
-        root.matrix.copy(reticle.matrix); root.matrixWorldNeedsUpdate = true; root.updateMatrixWorld(true);
-        try { // turn the product so its cut side faces the person placing it
-          const cam = renderer.xr.getCamera(camera); cam.updateMatrixWorld(true);
-          const cp = new T.Vector3().setFromMatrixPosition(cam.matrixWorld);
-          const lp = root.worldToLocal(cp.clone()); const yaw = Math.atan2(lp.x, lp.z) + 0.35;
-          if (isFinite(yaw)) { turnGoal = yaw; turn.rotation.y = yaw; }
-        } catch (e) { ui.error && ui.error('face: ' + e.message); }
-        anchor = null;
-        if (lastHit.createAnchor) lastHit.createAnchor().then(a => { anchor = a; }).catch(() => {});
-        ui.placed(true);
-      } catch (e) { ui.error && ui.error('place: ' + e.message); }
-    }
-    function move() { placed = false; root.visible = false; if (anchor && anchor.delete) anchor.delete(); anchor = null; ui.placed(false); }
+    function setRoot() { root.matrix.makeTranslation(pos.x, pos.y, pos.z); root.matrixWorldNeedsUpdate = true; reticle.matrix.copy(root.matrix); }
+    function faceViewer() { const yaw = Math.atan2(vp.x - pos.x, vp.z - pos.z) + 0.35; if (isFinite(yaw)) { turnGoal = yaw; turn.rotation.y = yaw; } }
+    function move() { placed = false; wantPlace = false; yFix = 0; turn.position.y = 0; if (anchor && anchor.delete) { try { anchor.delete(); } catch (e) {} } anchor = null; ui.placed(false); }
 
-    ui.bind({
-      mode: setMode,
-      rotate: () => { turnGoal += Math.PI / 4; },
-      move,
-      place,
-      exit: () => session.end()
-    });
-    // taps on the screen place the product; taps on the buttons do not
-    session.addEventListener('select', () => { if (!placed && reticle.visible) place(); });
+    ui.bind({ mode: setMode, rotate: () => { turnGoal += Math.PI / 4; }, move, place: () => { wantPlace = true; }, exit: () => session.end() });
+    // a tap on the camera view also places it; taps on the buttons do not count
+    session.addEventListener('select', () => { if (!placed) wantPlace = true; });
     ui.overlay.addEventListener('beforexrselect', e => { if (e.target.closest('.xr-bar, .xr-top, .xr-place')) e.preventDefault(); });
-
     session.addEventListener('end', () => {
       renderer.setAnimationLoop(null);
-      if (anchor && anchor.delete) anchor.delete();
-      hitSource && hitSource.cancel && hitSource.cancel();
-      root.visible = false; reticle.visible = false;
+      if (anchor && anchor.delete) { try { anchor.delete(); } catch (e) {} }
+      if (hitSource && hitSource.cancel) { try { hitSource.cancel(); } catch (e) {} }
+      root.visible = false; reticle.visible = false; turn.position.y = 0;
       ui.ended();
     });
 
     setMode('assembled'); ui.placed(false);
 
-    let errShown = false, frames = 0;
+    let errShown = false, frames = 0, hitCount = 0;
     renderer.setAnimationLoop((time, frame) => { try {
-      frames++; if (ui.debug && frames % 30 === 0) ui.debug('frames ' + frames + ' | placed ' + placed + ' | ring ' + reticle.visible + ' | anchor ' + !!anchor);
+      frames++;
       const dt = last ? Math.min(0.05, (time - last) / 1000) : 0.016; last = time;
       const ref = renderer.xr.getReferenceSpace();
-      if (frame) {
-        if (!placed) {
-          const hits = frame.getHitTestResults(hitSource);
-          if (hits.length) {
-            const pose = hits[0].getPose(ref);
-            if (pose) { reticle.visible = true; reticle.matrix.fromArray(pose.transform.matrix); lastHit = hits[0]; ui.found(true); }
-          } else { reticle.visible = false; ui.found(false); }
-        } else if (anchor && frame.trackedAnchors && frame.trackedAnchors.has(anchor)) {
-          const pose = frame.getPose(anchor.anchorSpace, ref);
-          if (pose) { root.matrix.fromArray(pose.transform.matrix); root.matrixWorldNeedsUpdate = true; }
-        }
+      if (frame && ref) {
+        const vpose = frame.getViewerPose(ref);
+        if (vpose) {
+          const t = vpose.transform; vp.set(t.position.x, t.position.y, t.position.z);
+          q.set(t.orientation.x, t.orientation.y, t.orientation.z, t.orientation.w); dir.set(0, 0, -1).applyQuaternion(q);
+          if (floorY === null) floorY = vp.y - EYE;
+          // real floor from the phone, when it can see one (upward-facing surface below the phone)
+          realNow = false; freshHit = null;
+          if (hitSource) {
+            const hits = frame.getHitTestResults(hitSource); hitCount = hits.length;
+            for (let i = 0; i < hits.length && !realNow; i++) {
+              const hp = hits[i].getPose(ref); if (!hp) continue;
+              hm.fromArray(hp.transform.matrix); up.set(hm.elements[4], hm.elements[5], hm.elements[6]);
+              if (up.y > 0.8 && hp.transform.position.y < vp.y - 0.3) {
+                realNow = true; freshHit = hits[i]; floorReal = true; floorY = hp.transform.position.y;
+                target.set(hp.transform.position.x, floorY, hp.transform.position.z);
+              }
+            }
+          }
+          if (!placed) {
+            if (!realNow) {                              // no floor seen: where the phone is pointing, on the assumed floor
+              let dist = 1.5;
+              if (dir.y < -0.12) dist = Math.max(0.7, Math.min(3, Math.hypot(dir.x, dir.z) * ((floorY - vp.y) / dir.y)));
+              const hl = Math.hypot(dir.x, dir.z) || 1;
+              target.set(vp.x + dir.x / hl * dist, floorY, vp.z + dir.z / hl * dist);
+            }
+            if (!havePose) { pos.copy(target); havePose = true; } else pos.lerp(target, 0.3);
+            setRoot(); faceViewer(); root.visible = true; reticle.visible = true;
+            ui.found(realNow);
+            if (wantPlace) {
+              wantPlace = false; placed = true; reticle.visible = false; yFix = 0;
+              const done = a => { anchor = a; };
+              try {
+                if (freshHit && freshHit.createAnchor) freshHit.createAnchor().then(done).catch(() => {});
+                else if (frame.createAnchor && global.XRRigidTransform) frame.createAnchor(new XRRigidTransform({ x: pos.x, y: pos.y, z: pos.z }), ref).then(done).catch(() => {});
+              } catch (e) {}
+              ui.placed(true, floorReal);
+            }
+          } else {
+            if (anchor && frame.trackedAnchors && frame.trackedAnchors.has(anchor)) {
+              const ap = frame.getPose(anchor.anchorSpace, ref);
+              if (ap) { root.matrix.makeTranslation(ap.transform.position.x, ap.transform.position.y, ap.transform.position.z); root.matrixWorldNeedsUpdate = true; }
+            }
+            // placed on the assumed floor and the real floor shows up later: settle onto it
+            if (realNow) { const ry = root.matrix.elements[13]; const want = floorY - ry; if (Math.abs(want) < 1.2) yFix = want; }
+            turn.position.y += (yFix - turn.position.y) * Math.min(1, dt * 4);
+          }
+        } else if (!placed) { ui.tracking && ui.tracking(false); }
       }
+      if (ui.debug && frames % 20 === 0) ui.debug('f' + frames + ' hits ' + hitCount + ' floor ' + (floorReal ? 'real' : 'est') + ' placed ' + placed + ' anchor ' + !!anchor);
       step(B, st, goal, dt, time, turn, () => turnGoal, (v) => { spinA = v; }, spinA);
       renderer.render(scene, camera);
     } catch (e) { if (!errShown) { errShown = true; ui.error && ui.error('frame: ' + e.message); } } });

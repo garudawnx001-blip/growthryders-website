@@ -71,7 +71,7 @@ model-viewer{width:100%;height:100%;min-height:58svh;--poster-color:transparent;
 </div>
 <ol class="steps">
   <li><b>1</b><span>Tap <strong>View in your space</strong> and allow the camera.</span></li>
-  <li><b>2</b><span>Move your phone slowly over the floor until a yellow ring appears, then tap to place it. It stays anchored there.</span></li>
+  <li><b>2</b><span>The pump appears where you point. Aim at the spot on the floor you want and tap <strong>Place here</strong>.</span></li>
   <li><b>3</b><span>Tap <strong>Exploded</strong>, <strong>Cutaway</strong> or <strong>Flow</strong> at the bottom of the screen. Use Rotate to turn it and Move to place it somewhere else.</span></li>
 </ol>
 <div class="more">
@@ -119,10 +119,11 @@ const alertBox=t=>{ const n=document.createElement('p'); n.className='heal'; n.t
 const ov=document.getElementById('xr'), msg=document.getElementById('xrmsg'), bar=ov.querySelector('.xr-bar'), pl=document.getElementById('xrplace');
 const ui={ overlay:ov,
   setActive:m=>ov.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m)),
-  found:f=>{ if(ui._placed) return; pl.hidden=!f; if(!ui._err) msg.textContent=f?'Floor found. Tap Place here':'Move your phone slowly over the floor'; },
-  placed:p=>{ ui._placed=p; pl.hidden=true; bar.dataset.off=p?'0':'1'; if(!ui._err) msg.textContent=p?'Tap a button to explore':'Move your phone slowly over the floor'; },
+  found:real=>{ if(ui._placed) return; pl.hidden=false; if(!ui._err&&!ui._dbg) msg.textContent=real?'Floor found. Tap Place here':'Point at the floor, then tap Place here'; },
+  placed:p=>{ ui._placed=p; pl.hidden=p; bar.dataset.off=p?'0':'1'; if(!ui._err&&!ui._dbg) msg.textContent=p?'Placed. Tap Exploded, Cutaway or Flow':'Point at the floor, then tap Place here'; },
+  tracking:()=>{ if(!ui._err&&!ui._dbg) msg.textContent='Move your phone slowly so it can see the room'; },
   error:e=>{ ui._err=1; msg.textContent='Error: '+e; msg.classList.add('xr-err'); },
-  debug:/[?&]debug/.test(location.search)?(t=>{ if(!ui._err) msg.textContent=t; }):null,
+  debug:/[?&]debug/.test(location.search)?(t=>{ ui._dbg=1; if(!ui._err) msg.textContent=t; }):null,
   bind:h=>{ ov.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>h.mode(b.dataset.m)); document.getElementById('xrrot').onclick=h.rotate; document.getElementById('xrmove').onclick=h.move; document.getElementById('xrexit').onclick=h.exit; pl.onclick=h.place; },
   ended:()=>{ ov.hidden=true; running=false; ui._err=0; msg.classList.remove('xr-err'); }
 };
