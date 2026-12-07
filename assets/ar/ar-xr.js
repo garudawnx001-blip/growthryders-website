@@ -19,6 +19,9 @@
     renderer.setPixelRatio(Math.min(global.devicePixelRatio || 1, 2));
     renderer.setSize(global.innerWidth, global.innerHeight);
     renderer.xr.enabled = true;
+    // phones: keep the key light + soft sky light + reflections, drop the two extra lamps
+    const lamps = scene.children.filter(o => o.isDirectionalLight); lamps.slice(1).forEach(o => scene.remove(o));
+    scene.children.forEach(o => { if (o.isHemisphereLight) o.intensity = 0.6; });
     renderer.xr.setReferenceSpaceType('local');
     const camera = new T.PerspectiveCamera(60, global.innerWidth / global.innerHeight, 0.01, 50);
 
@@ -96,7 +99,7 @@
     const st = { ex: 0, cut: 0, flow: 0 }, goal = { ex: 0, cut: 0, flow: 0 };
     let placed = false, anchor = null, needAnchor = false, hitSource = null, touchSource = null, spinA = 0, turnGoal = 0, last = 0;
     let wantPlace = false, wantBring = false, tapAt = null, userScale = 1;
-    let floorY = null, floorReal = false, realNow = false, havePose = false, tracking = true, haveView = false;
+    let floorY = null, floorReal = false, realNow = false, havePose = false, tracking = true, haveView = false, stable = 0;
     let touchHit = null;                                  // last real surface point under a finger: {p, t}
     const EYE = 1.25;                                     // assumed phone height above the floor until the real floor is seen
     const pos = new T.Vector3(), target = new T.Vector3(), vp = new T.Vector3(), dir = new T.Vector3(), q = new T.Quaternion(), up = new T.Vector3();
@@ -127,7 +130,8 @@
     function toScreen(v, out) { const r = gel.getBoundingClientRect(); sv.copy(v).applyMatrix4(viewInv).applyMatrix4(viewProj); out.x = r.left + (sv.x + 1) / 2 * r.width; out.y = r.top + (1 - sv.y) / 2 * r.height; return sv.z < 1; }
     const sa = { x: 0, y: 0 }, sb = { x: 0, y: 0 }, c3 = new T.Vector3();
     function onModel(cx, cy) { if (!haveView) return false; c3.set(pos.x, pos.y + 0.55 * userScale, pos.z); if (!toScreen(c3, sa)) return false; c3.y = pos.y + 1.15 * userScale; toScreen(c3, sb);
-      const rad = Math.max(70, Math.hypot(sa.x - sb.x, sa.y - sb.y) * 1.25); return Math.hypot(cx - sa.x, cy - sa.y) < rad; }
+      const half = Math.hypot(sa.x - sb.x, sa.y - sb.y), rx = Math.max(55, half * 0.8), ry = Math.max(70, half * 1.2);   // the product's outline on screen, with a finger's margin
+      const dx = (cx - sa.x) / rx, dy = (cy - sa.y) / ry; return dx * dx + dy * dy < 1; }
 
     // touch: drag the product along the floor, pinch to resize, twist to rotate, tap the floor to put it there
     const pts = new Map(); let drag = null, pinch = null;
@@ -170,9 +174,9 @@
       ui.ended();
     });
 
-    setScale(1); setMode('assembled'); ui.placed(false);
+    setScale(1); setMode('assembled'); ui.placed(false); ui.starting && ui.starting();
     if (ui.test) ui.test({ toScreen: (x, y, z) => { const o = {}; c3.set(x, y, z); toScreen(c3, o); return o; }, state: () => ({ pos: [pos.x, pos.y, pos.z].map(v => +v.toFixed(3)), scale: +userScale.toFixed(3), yaw: +turnGoal.toFixed(3), placed, anchor: !!anchor, floorReal, floorY: floorY === null ? null : +floorY.toFixed(3), vp: [vp.x, vp.y, vp.z].map(v => +v.toFixed(3)) }) });
-    function fix(msgReal) { placed = true; reticle.visible = false; dropAnchor(); needAnchor = true; setRoot(); ui.placed(true, msgReal); }
+    function fix(msgReal) { placed = true; root.visible = true; reticle.visible = false; dropAnchor(); needAnchor = true; setRoot(); ui.placed(true, msgReal); }
 
     let errShown = false, frames = 0, hitCount = 0, pendingAnchor = null;
     renderer.setAnimationLoop((time, frame) => { try {
@@ -180,6 +184,8 @@
       const dt = last ? Math.min(0.05, (time - last) / 1000) : 0.016; last = time;
       const ref = renderer.xr.getReferenceSpace();
       const vpose = frame && ref ? frame.getViewerPose(ref) : null;
+      // render at a resolution the phone can hold smoothly
+      if (vpose) { for (let i = 0; i < vpose.views.length; i++) { const v = vpose.views[i]; if (v.requestViewportScale) { try { v.requestViewportScale(Math.max(0.5, Math.min(0.85, v.recommendedViewportScale || 0.75))); } catch (e) {} } } }
       const ok = !!vpose && !vpose.emulatedPosition;
       if (ok !== tracking) { tracking = ok; ui.tracking && ui.tracking(ok, placed); }
       if (vpose) {
@@ -217,10 +223,10 @@
         }
         if (wantBring) { wantBring = false; pos.copy(target); havePose = true; faceViewer(); fix(floorReal); }
         if (!placed) {
-          if (!havePose) { pos.copy(target); havePose = true; } else pos.lerp(target, 0.3);
-          setRoot(); faceViewer(); root.visible = true; reticle.visible = true;
-          if (tracking) ui.found(realNow);
-          if (wantPlace) { wantPlace = false; fix(floorReal); }
+          // wait for tracking to settle, then put it in front of the person, already fixed (it never follows the phone)
+          stable = ok ? stable + 1 : 0;
+          if (stable >= 24 || (stable >= 8 && realNow) || wantPlace) { wantPlace = false; pos.copy(target); havePose = true; faceViewer(); fix(floorReal); }
+          else { root.visible = false; reticle.visible = false; }
         } else {
           wantPlace = false;
           if (needAnchor && !drag && ok) { needAnchor = false;

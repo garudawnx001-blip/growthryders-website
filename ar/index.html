@@ -71,7 +71,7 @@ model-viewer{width:100%;height:100%;min-height:58svh;--poster-color:transparent;
 </div>
 <ol class="steps">
   <li><b>1</b><span>Tap <strong>View in your space</strong> and allow the camera.</span></li>
-  <li><b>2</b><span>Tap the floor where you want it. It is fixed to that spot and stays there as you walk around.</span></li>
+  <li><b>2</b><span>The pump appears in front of you, fixed in place. Tap the floor to move it to that spot.</span></li>
   <li><b>3</b><span>Drag it to move, pinch to resize, twist to turn. Tap <strong>Exploded</strong>, <strong>Cutaway</strong> or <strong>Flow</strong>. Walk anywhere and tap <strong>Bring here</strong> to move it to you.</span></li>
 </ol>
 <div class="more">
@@ -118,17 +118,18 @@ function nativeAR(file,title){
 let xrOK=false, running=false;
 const alertBox=t=>{ const n=document.createElement('p'); n.className='heal'; n.textContent=t; document.querySelector('.stage').appendChild(n); setTimeout(()=>n.remove(),8000); };
 const ov=document.getElementById('xr'), msg=document.getElementById('xrmsg'), bar=ov.querySelector('.xr-bar'), pl=document.getElementById('xrplace');
-const AIM='Tap the floor where you want it, or tap Place here', FIXED='Fixed. Drag to move · pinch to resize · twist to turn';
-const say=t=>{ if(!ui._err&&!ui._dbg) msg.textContent=t; };
+const AIM='Hold steady for a moment', FIXED='Fixed. Tap the floor to move it here · drag · pinch · twist';
+let lastSay='';
+const say=t=>{ if(ui._err||ui._dbg||t===lastSay) return; lastSay=t; msg.textContent=t; };
 const ui={ overlay:ov, gesture:document.getElementById('xrgest'),
   setActive:m=>ov.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m)),
-  found:real=>{ if(ui._placed) return; pl.hidden=false; say(AIM); },
-  placed:p=>{ ui._placed=p; pl.hidden=p; bar.dataset.off=p?'0':'1'; say(p?FIXED:AIM); },
+  found:()=>{}, starting:()=>say(AIM),
+  placed:p=>{ ui._placed=p; pl.hidden=true; bar.dataset.off=p?'0':'1'; say(p?FIXED:AIM); },
   tracking:(ok,placed)=>{ say(ok?(placed?FIXED:AIM):'Move your phone slowly so it can see the room'); },
   error:e=>{ ui._err=1; msg.textContent='Error: '+e; msg.classList.add('xr-err'); },
   debug:/[?&]debug/.test(location.search)?(t=>{ ui._dbg=1; if(!ui._err) msg.textContent=t; }):null,
   bind:h=>{ ov.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>h.mode(b.dataset.m)); document.getElementById('xrrot').onclick=h.rotate; document.getElementById('xrbring').onclick=h.bring; document.getElementById('xrsize').onclick=h.size; document.getElementById('xrexit').onclick=h.exit; pl.onclick=h.place; },
-  ended:()=>{ ov.hidden=true; running=false; ui._err=0; ui._placed=false; msg.classList.remove('xr-err'); }
+  ended:()=>{ ov.hidden=true; running=false; ui._err=0; ui._placed=false; lastSay=''; msg.classList.remove('xr-err'); }
 };
 window.addEventListener('load',async()=>{ if(isAndroid&&window.GRYAR){ xrOK=await GRYAR.supported(); if(xrOK) setTimeout(()=>{ try{ GRYAR.build(); }catch(e){ xrOK=false; } },300); } });
 btn.addEventListener('click',()=>{
