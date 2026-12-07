@@ -68,6 +68,7 @@ model-viewer[ar-status="failed"] ~ .noar{display:block}
 <div class="cta"><a class="p" href="/3d-product-videos/">See the 3D films</a><a class="s" href="https://wa.me/918197330612?text=Hi%2C%20I%20tried%20your%20AR%20demo">WhatsApp us</a></div>
 <p class="disc">All products shown are illustrative 3D models created by Growthryders for demonstration only. They do not represent any specific manufacturer's product. We build AR and photoreal 3D from your own CAD files.</p>
 <script>
+const mv=document.getElementById('mv');
 // Android: animated exploded view in Google's native AR viewer
 if(/Android/i.test(navigator.userAgent)){ const f=location.origin+'/assets/ar/pump-explode.glb'; const a=document.getElementById('arx');
   a.href='intent://arvr.google.com/scene-viewer/1.0?file='+encodeURIComponent(f)+'&mode=ar_preferred&title='+encodeURIComponent('Exploded view (illustrative)')+'#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url='+encodeURIComponent(location.origin+'/3d-viewer/')+';end;'; a.hidden=false; }
@@ -75,7 +76,6 @@ if(/Android/i.test(navigator.userAgent)){ const f=location.origin+'/assets/ar/pu
 const mode=new URLSearchParams(location.search).get('mode');
 if(/Android/i.test(navigator.userAgent)){ const w=document.getElementById('webar'); if(mode==='web'){ mv.setAttribute('ar-modes','webxr scene-viewer'); w.href='?'; w.querySelector('span').innerHTML='Using browser AR. <u>Switch back to Google AR</u>'; } w.hidden=false; }
 // if no AR on this device, show the note instead of a dead button
-const mv=document.getElementById('mv');
 mv.addEventListener('load',()=>{ if(!mv.canActivateAR){ document.querySelector('.ar-btn').style.display='none'; document.querySelector('.noar').style.display='block'; } });
 </script>
 </body>
