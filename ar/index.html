@@ -48,19 +48,20 @@ model-viewer[ar-status="failed"] ~ .noar{display:block}
 </section>
 <div class="stage">
   <model-viewer id="mv" src="/assets/ar/pump.glb" ios-src="/assets/ar/pump.usdz" alt="Illustrative 3D model of a vertical in-line pump"
-    ar ar-modes="scene-viewer quick-look webxr" ar-placement="floor" camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="800" rotation-per-second="18deg"
+    ar ar-modes="scene-viewer webxr quick-look" ar-placement="floor" camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="800" rotation-per-second="18deg"
     camera-orbit="35deg 78deg 3.4m" max-camera-orbit="auto auto 6m" camera-target="0m 0.55m 0m" field-of-view="30deg" min-camera-orbit="auto auto 1.5m" shadow-intensity="1" shadow-softness="0.8" exposure="1.05" environment-image="neutral" interaction-prompt="none">
     <button slot="ar-button" class="ar-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg>View in your space</button>
   </model-viewer>
   <span class="hint">Drag to turn · pinch to zoom</span>
-  <p class="noar">AR isn't available on this device or browser. You can still turn and zoom the 3D model. On a phone, open this page in Chrome (Android) or Safari (iPhone).</p>
+  <p class="noar">Open this page in Chrome, not inside the QR scanner app. AR isn't available on this device or browser. You can still turn and zoom the 3D model. On a phone, open this page in Chrome (Android) or Safari (iPhone).</p>
 </div>
 <ol class="steps">
   <li><b>1</b><span>Tap <strong>View in your space</strong> and allow the camera.</span></li>
-  <li><b>2</b><span>Move your phone slowly over the floor until it finds the surface.</span></li>
+  <li><b>2</b><span>Move your phone slowly over the floor until it finds the surface. Works best in good light on a patterned floor or rug, not a plain shiny tile.</span></li>
   <li><b>3</b><span>The unit appears at real size. Drag with one finger to move it, twist with two fingers to rotate.</span></li>
 </ol>
 <div class="more">
+  <a id="webar" class="x" href="?mode=web" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><circle cx="12" cy="12" r="3"/></svg><span>Camera not opening? <u>Try browser AR</u></span></a>
   <a id="arx" class="x" href="#" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v6M12 15v6M5 12H3M21 12h-2M7 7l-1.5-1.5M17 17l1.5 1.5"/><circle cx="12" cy="12" r="3"/></svg>See it explode in AR</a>
   <a class="x" href="/3d-viewer/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h18M12 3v18"/><circle cx="12" cy="12" r="9"/></svg>Explore inside: exploded, cutaway, flow</a>
 </div>
@@ -70,6 +71,9 @@ model-viewer[ar-status="failed"] ~ .noar{display:block}
 // Android: animated exploded view in Google's native AR viewer
 if(/Android/i.test(navigator.userAgent)){ const f=location.origin+'/assets/ar/pump-explode.glb'; const a=document.getElementById('arx');
   a.href='intent://arvr.google.com/scene-viewer/1.0?file='+encodeURIComponent(f)+'&mode=ar_preferred&title='+encodeURIComponent('Exploded view (illustrative)')+'#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url='+encodeURIComponent(location.origin+'/3d-viewer/')+';end;'; a.hidden=false; }
+// backup mode: browser AR (WebXR) for phones where Google's AR viewer won't start
+const mode=new URLSearchParams(location.search).get('mode');
+if(/Android/i.test(navigator.userAgent)){ const w=document.getElementById('webar'); if(mode==='web'){ mv.setAttribute('ar-modes','webxr scene-viewer'); w.href='?'; w.querySelector('span').innerHTML='Using browser AR. <u>Switch back to Google AR</u>'; } w.hidden=false; }
 // if no AR on this device, show the note instead of a dead button
 const mv=document.getElementById('mv');
 mv.addEventListener('load',()=>{ if(!mv.canActivateAR){ document.querySelector('.ar-btn').style.display='none'; document.querySelector('.noar').style.display='block'; } });
