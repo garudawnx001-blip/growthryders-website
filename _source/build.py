@@ -35,7 +35,7 @@ def page(path, title, desc, body, head='light', depth=0, intro=False):
            "founder": {"@type": "Person", "@id": DOMAIN + "/about.html#founder", "name": "Surender Loganathan", "jobTitle": "Founder", "worksFor": {"@id": DOMAIN + "/#org"}, "sameAs": [LINKEDIN], "image": DOMAIN + "/assets/img/founder.jpg"},
            "address": {"@type": "PostalAddress", "addressLocality": "Bengaluru", "addressRegion": "Karnataka", "addressCountry": "IN"},
            "areaServed": [{"@type": "City", "name": "Bengaluru"}, {"@type": "Country", "name": "India"}],
-           "knowsAbout": ["3D product animation", "3D product video", "Product explainer video", "Industrial product animation", "AR product visualization", "VR walkthrough", "Trade show and exhibition marketing", "Brand activation", "BTL activation", "Experiential marketing", "Through-the-line marketing", "Corporate park activations", "Tech park activations", "Mall activations", "Roadshows", "Product sampling", "Event management", "Corporate events", "Digital marketing", "Media planning and buying", "Outdoor advertising", "Event film production", "Video production"],
+           "knowsAbout": ["3D product animation", "3D product video", "Product explainer video", "Industrial product animation", "AR product visualization", "VR walkthrough", "Trade show and exhibition marketing", "Photoreal product rendering", "B2B expo marketing", "Brand activation", "BTL activation", "Experiential marketing", "Through-the-line marketing", "Corporate park activations", "Tech park activations", "Mall activations", "Roadshows", "Product sampling", "Event management", "Corporate events", "Digital marketing", "Media planning and buying", "Outdoor advertising", "Event film production", "Video production"],
            "description": "Brand activation agency and through-the-line marketing company in Bengaluru (Bangalore), India."}
     site = {"@type": "WebSite", "@id": DOMAIN + "/#site", "url": DOMAIN, "name": "Growthryders", "alternateName": ["Growth Ryders", "GRY"], "publisher": {"@id": DOMAIN + "/#org"}, "inLanguage": "en-IN"}
     graph = [org, site, {"@type": "WebPage", "@id": canonical, "url": canonical, "name": title, "description": desc, "isPartOf": {"@id": DOMAIN + "/#site"}, "about": {"@id": DOMAIN + "/#org"}}]
@@ -184,12 +184,12 @@ def feature3d(dark=True):
     return f'''<section class="sec {"dark on-dark" if dark else "white on-light"} f3d"><div class="wrap f3d-grid">
   <div class="f3d-copy"><p class="kicker">New · 3D product videos, AR and VR</p>
   <h2>Turn your product into a video experience.</h2>
-  <p class="lede">3D product animation for industrial, HVAC and engineering brands across India and worldwide: your product turns, opens up and shows what is inside, then QR-led engagement and qualified follow-up at expos like ACREX 2027.</p>
+  <p class="lede">3D product animation for industrial, HVAC and engineering brands across India and worldwide: your product turns, opens up and shows what is inside, then QR-led engagement and qualified follow-up at B2B expos and trade shows. Clean illustration style or full photoreal from your CAD.</p>
   <div class="btn-row"><a class="btn" href="{{r}}3d-product-videos.html">See how it works</a><a class="btn ghost" href="{{r}}contact.html">Create my product video</a></div></div>
   <div class="f3d-video"><video controls playsinline preload="metadata" poster="{{r}}assets/films/3d-product-video-60s.jpg" width="1920" height="1080" aria-label="60-second film: turn your product into a video experience"><source src="{{r}}assets/films/3d-product-video-60s.mp4" type="video/mp4"></video></div>
 </div>
 <div class="wrap f3d-full"><div class="f3d-video"><video controls playsinline preload="none" poster="{{r}}assets/films/3d-product-experiences.jpg" width="1920" height="1080" aria-label="Full 3-minute film: 3D, AR and VR for HVAC brands"><source src="{{r}}assets/films/3d-product-experiences.mp4" type="video/mp4"></video></div>
-<div class="f3d-copy"><p class="kicker">The full film · 3 minutes</p><h3>3D product shoot, interactive 3D, AR and VR, explained</h3><p>See every service from one 3D model: exploded and cutaway views, AR on the customer\'s floor and VR plant-room walkthroughs, for brands exhibiting at ACREX 2027 or not.</p></div></div>
+<div class="f3d-copy"><p class="kicker">The full film · 3 minutes</p><h3>3D product shoot, interactive 3D, AR and VR, explained</h3><p>See every service from one 3D model: exploded and cutaway views, AR on the customer\'s floor and VR plant-room walkthroughs, for brands exhibiting at an expo or not.</p><p style="font-size:13px;opacity:.7;margin-top:12px">Products shown are illustrative 3D models created by Growthryders for demonstration only, not any specific manufacturer&#39;s product. Photoreal versions available from your CAD.</p></div></div>
 </section>'''
 
 
@@ -684,6 +684,7 @@ def service_page(sp):
 </div></section>
 {work_sec}
 {films_sec}
+<section class="sec on-light" style="padding-top:0"><div class="wrap"><p class="fine" style="font-size:14px;opacity:.75;max-width:900px">All products shown are illustrative 3D models created by Growthryders for demonstration only. They do not represent any specific manufacturer&#39;s product.</p></div></section>
 <section class="sec white on-light faq-sec"><div class="wrap faq"><div class="sec-head"><h2>Questions people ask</h2></div><div class="qa-list">{qa}</div></div></section>
 <section class="sec on-light svc-more"><div class="wrap"><h2 class="films-h" style="margin-top:0">More from Growthryders</h2><nav class="svc-links" aria-label="Other services">{others}</nav></div></section>
 {CTA}'''
@@ -695,15 +696,17 @@ def service_page(sp):
     page(path, sp['title'], sp['desc'], body, 'dark', 1)
 for _sp in SVC_PAGES: service_page(_sp)
 
-# ---------------------------------------------------------------- 3D PRODUCT VIDEOS (B2B expos, ACREX 2027)
+# ---------------------------------------------------------------- 3D PRODUCT VIDEOS (B2B expos and trade shows)
 P3D = '3d-product-videos.html'
 P3D_FAQ = [
  ('What is a 3D product video?', 'A film of your product made from a 3D model instead of a camera shoot. It can turn, open up into an exploded view, show a cutaway of the inside, and come in any colour or finish, without moving the machine.'),
  ('Do you need our CAD files?', 'CAD files (STEP, IGES or SolidWorks) give the most accurate model. If CAD is not available, product photos with the main dimensions are enough to start.'),
  ('How does the QR at the stand work?', 'Visitors scan a QR code at your stand or on your brochure. It opens your product video and a short form to explore the product or request a demo. Every scan is recorded, so your sales team gets a list of interested visitors after the show.'),
- ('We are not exhibiting at ACREX 2027. Can this still help?', 'Yes. The same 3D model gives you a product page with the video and an interactive 3D view, LinkedIn content for the show week, and AR on your sales team\'s tablets for meetings.'),
+ ('We are not exhibiting at an expo this year. Can this still help?', 'Yes. The same 3D model gives you a product page with the video and an interactive 3D view, LinkedIn content for the show week, and AR on your sales team\'s tablets for meetings.'),
  ('Do you work with companies outside Bengaluru?', 'Yes. Growthryders makes 3D product videos for brands across India, including Mumbai, Delhi NCR, Pune, Chennai, Hyderabad and Ahmedabad, and for companies worldwide. Everything is built from your CAD files or photos, so the work happens remotely.'),
- ('How long does a 3D product video take?', 'A first 3D preview of one product usually comes within days of receiving CAD files or photos. A finished product video, AR and QR set-up can be ready well before ACREX 2027 if you start now.'),
+ ('How long does a 3D product video take?', 'A first 3D preview of one product usually comes within days of receiving CAD files or photos. A finished product video, AR and QR set-up can be ready well before your next expo if you start a few weeks ahead.'),
+ ('Can you make it photoreal?', 'Yes. The films on this page are in a clean illustration style. From your CAD we also produce photoreal films and stills, with real metals, paint finishes and studio lighting, for your website, catalogues and expo screens.'),
+ ('Are the products in your films real products?', 'No. All products shown are illustrative 3D models created by Growthryders for demonstration only. They do not represent any specific manufacturer\'s product.'),
  ('Can the 3D model be used after the expo?', 'Yes. One 3D model is used for the website, sales visits, tenders, training and every other expo, so you build it once.'),
 ]
 def page_3d():
@@ -714,11 +717,11 @@ def page_3d():
     st = ''.join(f'<div class="step3d"><span class="n3d">{n}</span><h3>{t}</h3><p>{d}</p></div>' for n, t, d in steps)
     body = f'''
 <section class="page-head on-dark p3d-head"><div class="wrap">
-  <p class="kicker">ACREX India 2027 · 11–13 February · IEML, Greater Noida</p>
+  <p class="kicker">3D product videos for B2B expos, trade shows and sales</p>
   <h1>Turn your product into a video experience.</h1>
   <p class="lede">Show how it works. Capture who is interested. Follow up with intent. 3D product videos, AR and VR for HVAC and industrial brands, whether you are exhibiting or not.</p>
   <div class="p3d-video"><video controls playsinline preload="metadata" poster="{{r}}assets/films/3d-product-video-60s.jpg" width="1920" height="1080" aria-label="60-second film: turn your product into a video experience"><source src="{{r}}assets/films/3d-product-video-60s.mp4" type="video/mp4"></video></div>
-  <div class="btn-row"><a class="btn" href="{{r}}contact.html">Create my product video</a><a class="btn ghost wi" href="https://wa.me/{PHONE_E164}?text=Hi%2C%20I%20saw%20your%203D%20product%20video%20for%20ACREX%202027">{IC_CHAT}WhatsApp us</a><a class="btn ghost wi" href="tel:+{PHONE_E164}">{IC_CALL}Call us</a></div>
+  <div class="btn-row"><a class="btn" href="{{r}}contact.html">Create my product video</a><a class="btn ghost wi" href="https://wa.me/{PHONE_E164}?text=Hi%2C%20I%20saw%20your%203D%20product%20video">{IC_CHAT}WhatsApp us</a><a class="btn ghost wi" href="tel:+{PHONE_E164}">{IC_CALL}Call us</a></div>
 </div></section>
 <section class="sec white on-light"><div class="wrap">
   <div class="sec-head"><h2>Your product, explained in motion.</h2></div>
@@ -728,21 +731,22 @@ def page_3d():
 <div class="p3d-video" style="margin-top:24px"><video controls playsinline preload="none" poster="{{r}}assets/films/3d-product-experiences.jpg" width="1920" height="1080" aria-label="Full 3-minute film: 3D, AR and VR for HVAC brands"><source src="{{r}}assets/films/3d-product-experiences.mp4" type="video/mp4"></video></div></div></section>
 <section class="sec on-light"><div class="wrap split top">
   <div><h2>What we make from one 3D model</h2><p class="lede" style="margin-top:20px">Send us your CAD files or product photos. We build one accurate 3D model, and that model powers everything below.</p></div>
-  <div>{ul(['3D product video: studio-quality films without moving a machine', 'Exploded and cutaway views that show what is inside', 'Interactive 3D viewer for your website and stand kiosk', 'AR: a full-size unit on the customer\'s own floor, on their phone, no app', 'VR plant-room walkthroughs for consultants', 'Trackable QR and visitor follow-up lists'])}</div>
+  <div>{ul(['3D product video: studio-quality films without moving a machine', 'Exploded and cutaway views that show what is inside', 'Interactive 3D viewer for your website and stand kiosk', 'AR: a full-size unit on the customer\'s own floor, on their phone, no app', 'VR plant-room walkthroughs for consultants', 'Trackable QR and visitor follow-up lists', 'Clean illustration style, or full photoreal from your CAD'])}</div>
 </div></section>
 <section class="sec white on-light"><div class="wrap split top">
-  <div><h2>Exhibiting at ACREX 2027</h2>{ul(['Before: a 3D invite visitors open on their phone', 'At the stand: AR on the floor, a VR plant room and a touch kiosk instead of heavy machines', 'After: each lead gets a short film of the product they explored'])}</div>
-  <div><h2>Not exhibiting</h2>{ul(['A 3D product page live for the show week', 'LinkedIn content aimed at ACREX visitors', 'AR on your sales team\'s tablets for meetings around the show', 'The same 3D model keeps working all year'])}</div>
+  <div><h2>Exhibiting at an expo</h2>{ul(['Before: a 3D invite visitors open on their phone', 'At the stand: AR on the floor, a VR plant room and a touch kiosk instead of heavy machines', 'After: each lead gets a short film of the product they explored'])}</div>
+  <div><h2>Not exhibiting</h2>{ul(['A 3D product page live for the show week', 'LinkedIn content aimed at expo visitors', 'AR on your sales team\'s tablets for meetings around the show', 'The same 3D model keeps working all year'])}</div>
 </div></section>
+<section class="sec on-light" style="padding-top:0"><div class="wrap"><p class="fine" style="font-size:14px;opacity:.75;max-width:900px">All products shown are illustrative 3D models created by Growthryders for demonstration only. They do not represent any specific manufacturer&#39;s product.</p></div></section>
 <section class="sec white on-light faq-sec"><div class="wrap faq"><div class="sec-head"><h2>Questions people ask</h2></div><div class="qa-list">{qa}</div></div></section>
 {{CTA}}'''
     canon = DOMAIN + '/' + P3D
     EXTRA_LD[P3D] = [{"@type": "Service", "@id": canon + "#service", "name": "3D product videos, AR and VR for B2B expos", "serviceType": "3D product video production", "url": canon, "provider": {"@id": DOMAIN + "/#org"},
-                      "description": "3D product videos, interactive 3D, AR and VR with QR-led visitor engagement for HVAC and industrial brands at expos such as ACREX India 2027.", "areaServed": {"@type": "Country", "name": "India"}},
-                     {"@type": "VideoObject", "name": "Turn your product into a video experience (60 seconds)", "description": "3D product video, QR at the stand and qualified follow-up, explained in 60 seconds.", "thumbnailUrl": DOMAIN + "/assets/films/3d-product-video-60s.jpg", "contentUrl": DOMAIN + "/assets/films/3d-product-video-60s.mp4", "uploadDate": "2026-12-07", "duration": "PT1M6S"},
-                     {"@type": "VideoObject", "name": "3D, AR and VR for HVAC brands at ACREX 2027", "description": "How Growthryders turns HVAC products into 3D product videos, AR and VR experiences.", "thumbnailUrl": DOMAIN + "/assets/films/3d-product-experiences.jpg", "contentUrl": DOMAIN + "/assets/films/3d-product-experiences.mp4", "uploadDate": "2026-12-07", "duration": "PT3M11S"},
+                      "description": "3D product videos, interactive 3D, AR and VR with QR-led visitor engagement for industrial and HVAC brands at B2B expos and trade shows, in illustration style or photoreal.", "areaServed": {"@type": "Country", "name": "India"}},
+                     {"@type": "VideoObject", "name": "Turn your product into a video experience (60 seconds)", "description": "3D product video, QR at the stand and qualified follow-up, explained in 60 seconds.", "thumbnailUrl": DOMAIN + "/assets/films/3d-product-video-60s.jpg", "contentUrl": DOMAIN + "/assets/films/3d-product-video-60s.mp4", "uploadDate": "2026-12-07", "duration": "PT1M11S"},
+                     {"@type": "VideoObject", "name": "3D, AR and VR for industrial brands at B2B expos", "description": "How Growthryders turns HVAC products into 3D product videos, AR and VR experiences.", "thumbnailUrl": DOMAIN + "/assets/films/3d-product-experiences.jpg", "contentUrl": DOMAIN + "/assets/films/3d-product-experiences.mp4", "uploadDate": "2026-12-07", "duration": "PT3M13S"},
                      {"@type": "FAQPage", "@id": canon + "#faq", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in P3D_FAQ]}]
-    page(P3D, '3D product animation and video company in India | AR, VR for expos and ACREX 2027 | Growthryders', '3D product animation, product explainer videos, AR and VR for industrial, HVAC and engineering brands across India and worldwide, with QR-led trade show engagement and qualified follow-up for ACREX 2027.', body.replace('{CTA}', CTA), 'dark', 0)
+    page(P3D, '3D product animation and video company in India | Photoreal, AR, VR for B2B expos | Growthryders', '3D product animation, product explainer videos, AR and VR for industrial, HVAC and engineering brands across India and worldwide, with QR-led trade show engagement and qualified follow-up. Illustration style or photoreal from your CAD.', body.replace('{CTA}', CTA), 'dark', 0)
 page_3d()
 
 # ---------------------------------------------------------------- SPONSORSHIP SALES (its own vertical; the client's text, unchanged)
@@ -1035,7 +1039,7 @@ open(os.path.join(OUT, 'llms.txt'), 'w').write(f'''# Growthryders
 - [Films]({DOMAIN}/films.html): campaign and event films
 - [Our IPs]({DOMAIN}/ips.html): Runcle and Bikers Bay, platforms Growthryders owns
 - [Contact]({DOMAIN}/contact.html): start a conversation
-- [3D product videos]({DOMAIN}/3d-product-videos.html): 3D product animation, product explainer videos, AR and VR for industrial, HVAC and engineering brands across India and worldwide; QR-led engagement and qualified follow-up at expos such as ACREX India 2027 (11-13 Feb 2027, IEML Greater Noida)
+- [3D product videos]({DOMAIN}/3d-product-videos.html): 3D product animation, product explainer videos, AR and VR for industrial, HVAC and engineering brands across India and worldwide; QR-led engagement and qualified follow-up at B2B expos and trade shows (11-13 Feb 2027, IEML Greater Noida)
 
 ## Brands on the ground with Growthryders
 {", ".join(MARQUEE)}
