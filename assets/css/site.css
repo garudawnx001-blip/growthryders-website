@@ -756,3 +756,11 @@ html.lb-open,html.lb-open body{overflow:hidden}
 .step3d p{margin:0;color:#5f5870}
 .n3d{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#4b2c73;color:#f5b321;font-weight:800;font-size:1.1rem}
 @media (max-width:760px){.steps3d{grid-template-columns:1fr}}
+.f3d-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center}
+.f3d-video{border-radius:18px;overflow:hidden;background:#0d0814;aspect-ratio:16/9;box-shadow:0 20px 50px rgba(0,0,0,.28)}
+.f3d-video video{display:block;width:100%;height:100%;object-fit:cover}
+.f3d-full{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:clamp(20px,3vw,40px);align-items:center;margin-top:clamp(28px,4vw,48px)}
+.f3d-full h3{margin:8px 0 10px}
+.f3d .kicker{color:#f5b321}
+.on-light.f3d .kicker{color:#4b2c73}
+@media (max-width:860px){.f3d-grid,.f3d-full{grid-template-columns:1fr}.f3d-grid .f3d-video{order:-1}}
