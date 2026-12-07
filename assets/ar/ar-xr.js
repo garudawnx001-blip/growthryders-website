@@ -110,7 +110,11 @@
     function place() {
       if (!lastHit) return;
       placed = true; reticle.visible = false; root.visible = true;
-      root.matrix.copy(reticle.matrix); root.matrixWorldNeedsUpdate = true;
+      root.matrix.copy(reticle.matrix); root.matrixWorldNeedsUpdate = true; root.updateMatrixWorld(true);
+      // turn the product so its cut side faces the person placing it
+      const cam = renderer.xr.getCamera(camera); const cp = new T.Vector3().setFromMatrixPosition(cam.matrixWorld);
+      const lp = root.worldToLocal(cp.clone()); const yaw = Math.atan2(lp.x, lp.z) + 0.35;
+      turnGoal = yaw; turn.rotation.y = yaw;
       anchor = null;
       if (lastHit.createAnchor) lastHit.createAnchor().then(a => { anchor = a; }).catch(() => {});
       ui.placed(true);
