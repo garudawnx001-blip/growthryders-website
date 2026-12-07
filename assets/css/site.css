@@ -748,3 +748,11 @@ html.lb-open,html.lb-open body{overflow:hidden}
 .sp-stages li::before{content:counter(st);color:var(--plum);font-weight:900}
 @media (max-width:980px){.cs-roles{grid-template-columns:1fr 1fr}}
 @media (max-width:760px){.cs-roles,.cs-dims,.sp-case{grid-template-columns:1fr}.cs-table th,.cs-table td{padding:10px 8px}.cs-table tbody th{white-space:normal}}
+.p3d-video{margin:clamp(24px,4vh,40px) 0 clamp(20px,3vh,28px);border-radius:20px;overflow:hidden;background:#0d0814;box-shadow:0 24px 60px rgba(0,0,0,.35);aspect-ratio:16/9}
+.p3d-video video{display:block;width:100%;height:100%;object-fit:cover}
+.steps3d{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(14px,2vw,24px);margin-top:28px}
+.step3d{background:#f4f2f7;border-radius:20px;padding:clamp(22px,2.4vw,32px)}
+.step3d h3{margin:14px 0 8px}
+.step3d p{margin:0;color:#5f5870}
+.n3d{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#4b2c73;color:#f5b321;font-weight:800;font-size:1.1rem}
+@media (max-width:760px){.steps3d{grid-template-columns:1fr}}

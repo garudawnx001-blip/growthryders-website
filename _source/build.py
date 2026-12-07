@@ -87,7 +87,7 @@ def page(path, title, desc, body, head='light', depth=0, intro=False):
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{r}assets/css/site.css?v=37">
+<link rel="stylesheet" href="{r}assets/css/site.css?v=38">
 <script>document.documentElement.classList.add("js");try{{if({str(intro).lower()}&&!sessionStorage.getItem("gry-intro")&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("intro-on")}}catch(e){{}}</script>
 <script type="application/ld+json">{json.dumps(ld)}</script>
 </head>
@@ -677,6 +677,51 @@ def service_page(sp):
     page(path, sp['title'], sp['desc'], body, 'dark', 1)
 for _sp in SVC_PAGES: service_page(_sp)
 
+# ---------------------------------------------------------------- 3D PRODUCT VIDEOS (B2B expos, ACREX 2027)
+P3D = '3d-product-videos.html'
+P3D_FAQ = [
+ ('What is a 3D product video?', 'A film of your product made from a 3D model instead of a camera shoot. It can turn, open up into an exploded view, show a cutaway of the inside, and come in any colour or finish, without moving the machine.'),
+ ('Do you need our CAD files?', 'CAD files (STEP, IGES or SolidWorks) give the most accurate model. If CAD is not available, product photos with the main dimensions are enough to start.'),
+ ('How does the QR at the stand work?', 'Visitors scan a QR code at your stand or on your brochure. It opens your product video and a short form to explore the product or request a demo. Every scan is recorded, so your sales team gets a list of interested visitors after the show.'),
+ ('We are not exhibiting at ACREX 2027. Can this still help?', 'Yes. The same 3D model gives you a product page with the video and an interactive 3D view, LinkedIn content for the show week, and AR on your sales team\'s tablets for meetings.'),
+ ('Can the 3D model be used after the expo?', 'Yes. One 3D model is used for the website, sales visits, tenders, training and every other expo, so you build it once.'),
+]
+def page_3d():
+    qa = ''.join(f'<details class="qa"><summary><h3>{html.escape(q)}</h3><span class="qa-x" aria-hidden="true"></span></summary><p>{html.escape(a)}</p></details>' for q, a in P3D_FAQ)
+    steps = [('1', 'Product video', 'Your product shown in motion: turning, opening up, and the parts that matter, explained.'),
+             ('2', 'QR-led engagement', 'Visitors scan at your stand to watch, explore or request a demo. Use your existing QR or a trackable one from us.'),
+             ('3', 'Qualified follow-up', 'Every scan is recorded, so after the show your team calls the people who were genuinely interested.')]
+    st = ''.join(f'<div class="step3d"><span class="n3d">{n}</span><h3>{t}</h3><p>{d}</p></div>' for n, t, d in steps)
+    body = f'''
+<section class="page-head on-dark p3d-head"><div class="wrap">
+  <p class="kicker">ACREX India 2027 · 11–13 February · IEML, Greater Noida</p>
+  <h1>Turn your product into a video experience.</h1>
+  <p class="lede">Show how it works. Capture who is interested. Follow up with intent. 3D product videos, AR and VR for HVAC and industrial brands, whether you are exhibiting or not.</p>
+  <div class="p3d-video"><video controls playsinline preload="metadata" poster="{{r}}assets/films/3d-product-experiences.jpg" width="1920" height="1080"><source src="{{r}}assets/films/3d-product-experiences.mp4" type="video/mp4"></video></div>
+  <div class="btn-row"><a class="btn" href="{{r}}contact.html">Create my product video</a><a class="btn ghost wi" href="https://wa.me/{PHONE_E164}?text=Hi%2C%20I%20saw%20your%203D%20product%20video%20for%20ACREX%202027">{IC_CHAT}WhatsApp us</a><a class="btn ghost wi" href="tel:+{PHONE_E164}">{IC_CALL}Call us</a></div>
+</div></section>
+<section class="sec white on-light"><div class="wrap">
+  <div class="sec-head"><h2>Your product, explained in motion.</h2></div>
+  <div class="steps3d">{st}</div>
+</div></section>
+<section class="sec on-light"><div class="wrap split top">
+  <div><h2>What we make from one 3D model</h2><p class="lede" style="margin-top:20px">Send us your CAD files or product photos. We build one accurate 3D model, and that model powers everything below.</p></div>
+  <div>{ul(['3D product video: studio-quality films without moving a machine', 'Exploded and cutaway views that show what is inside', 'Interactive 3D viewer for your website and stand kiosk', 'AR: a full-size unit on the customer\'s own floor, on their phone, no app', 'VR plant-room walkthroughs for consultants', 'Trackable QR and visitor follow-up lists'])}</div>
+</div></section>
+<section class="sec white on-light"><div class="wrap split top">
+  <div><h2>Exhibiting at ACREX 2027</h2>{ul(['Before: a 3D invite visitors open on their phone', 'At the stand: AR on the floor, a VR plant room and a touch kiosk instead of heavy machines', 'After: each lead gets a short film of the product they explored'])}</div>
+  <div><h2>Not exhibiting</h2>{ul(['A 3D product page live for the show week', 'LinkedIn content aimed at ACREX visitors', 'AR on your sales team\'s tablets for meetings around the show', 'The same 3D model keeps working all year'])}</div>
+</div></section>
+<section class="sec white on-light faq-sec"><div class="wrap faq"><div class="sec-head"><h2>Questions people ask</h2></div><div class="qa-list">{qa}</div></div></section>
+{{CTA}}'''
+    canon = DOMAIN + '/' + P3D
+    EXTRA_LD[P3D] = [{"@type": "Service", "@id": canon + "#service", "name": "3D product videos, AR and VR for B2B expos", "serviceType": "3D product video production", "url": canon, "provider": {"@id": DOMAIN + "/#org"},
+                      "description": "3D product videos, interactive 3D, AR and VR with QR-led visitor engagement for HVAC and industrial brands at expos such as ACREX India 2027.", "areaServed": {"@type": "Country", "name": "India"}},
+                     {"@type": "VideoObject", "name": "3D, AR and VR for HVAC brands at ACREX 2027", "description": "How Growthryders turns HVAC products into 3D product videos, AR and VR experiences.", "thumbnailUrl": DOMAIN + "/assets/films/3d-product-experiences.jpg", "contentUrl": DOMAIN + "/assets/films/3d-product-experiences.mp4", "uploadDate": "2026-12-07", "duration": "PT2M56S"},
+                     {"@type": "FAQPage", "@id": canon + "#faq", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in P3D_FAQ]}]
+    page(P3D, '3D product videos, AR and VR for ACREX 2027 and B2B expos | Growthryders', 'Turn your HVAC or industrial product into a 3D video experience for ACREX 2027: 3D product videos, interactive 3D, AR and VR, with QR-led engagement and qualified follow-up.', body.replace('{CTA}', CTA), 'dark', 0)
+page_3d()
+
 # ---------------------------------------------------------------- SPONSORSHIP SALES (its own vertical; the client's text, unchanged)
 
 # ---- Sponsorship methodology case study (client text) ----
@@ -943,7 +988,7 @@ page('404.html', 'Page not found | Growthryders', 'This page does not exist.',
      '<section class="page-head on-dark"><div class="wrap"><h1>This page is not here.</h1><p class="lede">The link may be old or mistyped.</p><div class="btn-row"><a class="btn" href="/">Go to the home page</a><a class="btn ghost" href="/work.html">See our work</a></div></div></section>', 'dark')
 
 # ---------------------------------------------------------------- static files
-pages = ['', 'about.html', 'services.html'] + [f'services/{x["slug"]}.html' for x in SVC_PAGES] + ['sponsorship-sales.html', 'work.html'] + (['films.html'] if FILMS_LIVE else []) + [ 'work/tu-race-laga.html', 'work/tu-race-laga-sponsorship-case-study.html', 'work/tvs-apache-bagmane.html', 'work/royal-enfield-bikers-bay.html', 'ips.html', 'contact.html']
+pages = ['', 'about.html', 'services.html'] + [f'services/{x["slug"]}.html' for x in SVC_PAGES] + ['sponsorship-sales.html', 'work.html'] + (['films.html'] if FILMS_LIVE else []) + [ 'work/tu-race-laga.html', 'work/tu-race-laga-sponsorship-case-study.html', 'work/tvs-apache-bagmane.html', 'work/royal-enfield-bikers-bay.html', 'ips.html', 'contact.html', '3d-product-videos.html']
 open(os.path.join(OUT, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{DOMAIN}/{p}</loc><lastmod>{datetime.date.today().isoformat()}</lastmod></url>\n' for p in pages) + '</urlset>\n')
 INDEXNOW = '78d348323012cbff111fa228a2ef64b3'
 open(os.path.join(OUT, INDEXNOW + '.txt'), 'w').write(INDEXNOW)
