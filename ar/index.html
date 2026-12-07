@@ -31,7 +31,7 @@ model-viewer{width:100%;height:100%;min-height:58svh;--poster-color:transparent;
 .steps{padding:16px 20px 6px;display:grid;gap:10px}
 .steps li{list-style:none;display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.4;color:#e9e4f1}
 .steps b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--plum);color:var(--gold);display:grid;place-items:center;font-size:13px}
-.xr-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
+.xr-canvas{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:-1}
 .xr-ov{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;font-family:inherit}
 .xr-ov[hidden]{display:none}
 .xr-top{display:flex;align-items:center;gap:10px;padding:16px 14px;pointer-events:auto}
@@ -42,7 +42,7 @@ model-viewer{width:100%;height:100%;min-height:58svh;--poster-color:transparent;
 .xr-modes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:rgba(23,14,34,.82);padding:6px;border-radius:18px}
 .xr-modes button{border:0;border-radius:13px;padding:12px 4px;font-weight:700;font-size:13.5px;line-height:1;font-family:inherit;color:#fff;background:transparent}
 .xr-modes button[aria-pressed="true"]{background:#F5B321;color:#170E22}
-.xr-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.xr-place{position:absolute;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);border:0;border-radius:999px;background:#F5B321;color:#170E22;font-weight:800;font-size:17px;font-family:inherit;padding:16px 34px;pointer-events:auto;box-shadow:0 8px 24px rgba(0,0,0,.3)}.xr-place[hidden]{display:none}.xr-err{background:#b3121f!important}.xr-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .xr-tools button{border:0;border-radius:14px;padding:12px;font-weight:700;font-size:14px;font-family:inherit;color:#fff;background:rgba(23,14,34,.82)}
 .help{margin:12px 20px 0;background:#2E1D4A;border:1.5px solid #F5B321;border-radius:16px;padding:14px 16px;font-size:14px;line-height:1.45;color:#e9e4f1}.help .hb{display:block;text-align:center;margin:10px 0;background:#F5B321;color:#170E22;font-weight:800;text-decoration:none;border-radius:999px;padding:12px}.help button.hb{width:100%;border:0;font:inherit;font-weight:800;cursor:pointer}.help .hb.alt{background:transparent;color:#fff;border:1.5px solid #C9BEDA}.help .sm{font-size:12.5px;color:#C9BEDA}.help a#arcore{color:#F5B321}.ar-btn:disabled{opacity:.7}.heal{position:absolute;left:12px;right:12px;top:52px;text-align:center;font-size:13px;color:#170E22;background:#F5B321;padding:10px 12px;border-radius:14px}.more{display:grid;gap:10px;padding:12px 20px 4px}.more .x{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;background:#2E1D4A;border:1.5px solid #4B2C73;border-radius:16px;padding:14px 16px;font-weight:700;font-size:15px}.more .x svg{width:22px;height:22px;color:#F5B321;flex:none}.cta{display:flex;gap:10px;padding:12px 20px 4px;flex-wrap:wrap}
 .cta a{flex:1 1 150px;text-align:center;text-decoration:none;border-radius:999px;padding:13px 16px;font-weight:800;font-size:14px}
@@ -82,6 +82,7 @@ model-viewer{width:100%;height:100%;min-height:58svh;--poster-color:transparent;
 <p class="disc">All products shown are illustrative 3D models created by Growthryders for demonstration only. They do not represent any specific manufacturer's product. We build AR and photoreal 3D from your own CAD files.</p>
 <div id="xr" class="xr-ov" hidden>
   <div class="xr-top"><p id="xrmsg">Move your phone slowly over the floor</p><button id="xrexit" type="button" aria-label="Close AR">✕</button></div>
+  <button id="xrplace" class="xr-place" type="button" hidden>Place here</button>
   <div class="xr-bar">
     <div class="xr-modes" role="group" aria-label="View">
       <button data-m="assembled" type="button">Assembled</button><button data-m="exploded" type="button">Exploded</button><button data-m="cutaway" type="button">Cutaway</button><button data-m="flow" type="button">Flow</button>
@@ -114,19 +115,22 @@ function nativeAR(file,title){
 }
 // our own AR (Chrome on Android): anchored, with Assembled / Exploded / Cutaway / Flow buttons
 let xrOK=false, running=false;
-const ov=document.getElementById('xr'), msg=document.getElementById('xrmsg'), bar=ov.querySelector('.xr-bar');
+const alertBox=t=>{ const n=document.createElement('p'); n.className='heal'; n.textContent=t; document.querySelector('.stage').appendChild(n); setTimeout(()=>n.remove(),8000); };
+const ov=document.getElementById('xr'), msg=document.getElementById('xrmsg'), bar=ov.querySelector('.xr-bar'), pl=document.getElementById('xrplace');
 const ui={ overlay:ov,
   setActive:m=>ov.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m)),
-  found:f=>{ if(!ui._placed) msg.textContent=f?'Tap the screen to place it here':'Move your phone slowly over the floor'; },
-  placed:p=>{ ui._placed=p; bar.dataset.off=p?'0':'1'; msg.textContent=p?'Tap a button to explore':'Move your phone slowly over the floor'; },
-  bind:h=>{ ov.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>h.mode(b.dataset.m)); document.getElementById('xrrot').onclick=h.rotate; document.getElementById('xrmove').onclick=h.move; document.getElementById('xrexit').onclick=h.exit; },
-  ended:()=>{ ov.hidden=true; running=false; }
+  found:f=>{ if(ui._placed) return; pl.hidden=!f; if(!ui._err) msg.textContent=f?'Floor found. Tap Place here':'Move your phone slowly over the floor'; },
+  placed:p=>{ ui._placed=p; pl.hidden=true; bar.dataset.off=p?'0':'1'; if(!ui._err) msg.textContent=p?'Tap a button to explore':'Move your phone slowly over the floor'; },
+  error:e=>{ ui._err=1; msg.textContent='Error: '+e; msg.classList.add('xr-err'); },
+  debug:/[?&]debug/.test(location.search)?(t=>{ if(!ui._err) msg.textContent=t; }):null,
+  bind:h=>{ ov.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>h.mode(b.dataset.m)); document.getElementById('xrrot').onclick=h.rotate; document.getElementById('xrmove').onclick=h.move; document.getElementById('xrexit').onclick=h.exit; pl.onclick=h.place; },
+  ended:()=>{ ov.hidden=true; running=false; ui._err=0; msg.classList.remove('xr-err'); }
 };
 window.addEventListener('load',async()=>{ if(isAndroid&&window.GRYAR){ xrOK=await GRYAR.supported(); if(xrOK) setTimeout(()=>{ try{ GRYAR.build(); }catch(e){ xrOK=false; } },300); } });
 btn.addEventListener('click',()=>{
   if(isIOS){ if(mv.canActivateAR){ mv.activateAR(); } else { help.hidden=false; } return; }
   if(isAndroid){
-    if(xrOK&&!running){ running=true; ov.hidden=false; GRYAR.start(ui).catch(()=>{ running=false; ov.hidden=true; nativeAR('/assets/ar/pump.glb','Pump (illustrative)'); }); return; }
+    if(xrOK&&!running){ running=true; ov.hidden=false; GRYAR.start(ui).catch(e=>{ running=false; ov.hidden=true; alertBox('AR could not start: '+e.message); nativeAR('/assets/ar/pump.glb','Pump (illustrative)'); }); return; }
     nativeAR('/assets/ar/pump.glb','Pump (illustrative)'); return; }
   document.querySelector('.noar').style.display='block';
 });

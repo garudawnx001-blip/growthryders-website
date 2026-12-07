@@ -108,16 +108,20 @@
 
     function setMode(m) { Object.assign(goal, MODES[m]); ui.setActive(m); }
     function place() {
-      if (!lastHit) return;
-      placed = true; reticle.visible = false; root.visible = true;
-      root.matrix.copy(reticle.matrix); root.matrixWorldNeedsUpdate = true; root.updateMatrixWorld(true);
-      // turn the product so its cut side faces the person placing it
-      const cam = renderer.xr.getCamera(camera); const cp = new T.Vector3().setFromMatrixPosition(cam.matrixWorld);
-      const lp = root.worldToLocal(cp.clone()); const yaw = Math.atan2(lp.x, lp.z) + 0.35;
-      turnGoal = yaw; turn.rotation.y = yaw;
-      anchor = null;
-      if (lastHit.createAnchor) lastHit.createAnchor().then(a => { anchor = a; }).catch(() => {});
-      ui.placed(true);
+      if (!lastHit || placed) return;
+      try {
+        placed = true; reticle.visible = false; root.visible = true;
+        root.matrix.copy(reticle.matrix); root.matrixWorldNeedsUpdate = true; root.updateMatrixWorld(true);
+        try { // turn the product so its cut side faces the person placing it
+          const cam = renderer.xr.getCamera(camera); cam.updateMatrixWorld(true);
+          const cp = new T.Vector3().setFromMatrixPosition(cam.matrixWorld);
+          const lp = root.worldToLocal(cp.clone()); const yaw = Math.atan2(lp.x, lp.z) + 0.35;
+          if (isFinite(yaw)) { turnGoal = yaw; turn.rotation.y = yaw; }
+        } catch (e) { ui.error && ui.error('face: ' + e.message); }
+        anchor = null;
+        if (lastHit.createAnchor) lastHit.createAnchor().then(a => { anchor = a; }).catch(() => {});
+        ui.placed(true);
+      } catch (e) { ui.error && ui.error('place: ' + e.message); }
     }
     function move() { placed = false; root.visible = false; if (anchor && anchor.delete) anchor.delete(); anchor = null; ui.placed(false); }
 
@@ -125,11 +129,12 @@
       mode: setMode,
       rotate: () => { turnGoal += Math.PI / 4; },
       move,
+      place,
       exit: () => session.end()
     });
     // taps on the screen place the product; taps on the buttons do not
     session.addEventListener('select', () => { if (!placed && reticle.visible) place(); });
-    ui.overlay.addEventListener('beforexrselect', e => { if (e.target.closest('.xr-bar, .xr-top')) e.preventDefault(); });
+    ui.overlay.addEventListener('beforexrselect', e => { if (e.target.closest('.xr-bar, .xr-top, .xr-place')) e.preventDefault(); });
 
     session.addEventListener('end', () => {
       renderer.setAnimationLoop(null);
@@ -141,7 +146,9 @@
 
     setMode('assembled'); ui.placed(false);
 
-    renderer.setAnimationLoop((time, frame) => {
+    let errShown = false, frames = 0;
+    renderer.setAnimationLoop((time, frame) => { try {
+      frames++; if (ui.debug && frames % 30 === 0) ui.debug('frames ' + frames + ' | placed ' + placed + ' | ring ' + reticle.visible + ' | anchor ' + !!anchor);
       const dt = last ? Math.min(0.05, (time - last) / 1000) : 0.016; last = time;
       const ref = renderer.xr.getReferenceSpace();
       if (frame) {
@@ -158,7 +165,7 @@
       }
       step(B, st, goal, dt, time, turn, () => turnGoal, (v) => { spinA = v; }, spinA);
       renderer.render(scene, camera);
-    });
+    } catch (e) { if (!errShown) { errShown = true; ui.error && ui.error('frame: ' + e.message); } } });
   }
 
   async function supported() {
