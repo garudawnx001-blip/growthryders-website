@@ -31,7 +31,7 @@ model-viewer[ar-status="failed"] ~ .noar{display:block}
 .steps{padding:16px 20px 6px;display:grid;gap:10px}
 .steps li{list-style:none;display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.4;color:#e9e4f1}
 .steps b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--plum);color:var(--gold);display:grid;place-items:center;font-size:13px}
-.more{display:grid;gap:10px;padding:12px 20px 4px}.more .x{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;background:#2E1D4A;border:1.5px solid #4B2C73;border-radius:16px;padding:14px 16px;font-weight:700;font-size:15px}.more .x svg{width:22px;height:22px;color:#F5B321;flex:none}.cta{display:flex;gap:10px;padding:12px 20px 4px;flex-wrap:wrap}
+.heal{position:absolute;left:12px;right:12px;top:52px;text-align:center;font-size:13px;color:#170E22;background:#F5B321;padding:10px 12px;border-radius:14px}.more{display:grid;gap:10px;padding:12px 20px 4px}.more .x{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;background:#2E1D4A;border:1.5px solid #4B2C73;border-radius:16px;padding:14px 16px;font-weight:700;font-size:15px}.more .x svg{width:22px;height:22px;color:#F5B321;flex:none}.cta{display:flex;gap:10px;padding:12px 20px 4px;flex-wrap:wrap}
 .cta a{flex:1 1 150px;text-align:center;text-decoration:none;border-radius:999px;padding:13px 16px;font-weight:800;font-size:14px}
 .cta .p{background:#fff;color:var(--ink)}.cta .s{border:2px solid var(--mist);color:#fff}
 .disc{padding:14px 20px 22px;font-size:11.5px;line-height:1.45;color:#9d92ae}
@@ -75,6 +75,12 @@ if(/Android/i.test(navigator.userAgent)){ const f=location.origin+'/assets/ar/pu
 // backup mode: browser AR (WebXR) for phones where Google's AR viewer won't start
 const mode=new URLSearchParams(location.search).get('mode');
 if(/Android/i.test(navigator.userAgent)){ const w=document.getElementById('webar'); if(mode==='google'){ mv.setAttribute('ar-modes','scene-viewer webxr'); w.href='?'; w.querySelector('span').innerHTML='Using Google AR viewer. <u>Switch back to browser AR</u>'; } else { w.href='?mode=google'; } w.hidden=false; }
+// self-healing: if browser AR fails to start, fall back to Google's AR viewer (Android) and say so
+let healed=false;
+mv.addEventListener('ar-status',e=>{
+  if(e.detail.status==='failed' && !healed){ healed=true; mv.setAttribute('ar-modes','scene-viewer quick-look');
+    const n=document.createElement('p'); n.className='heal'; n.textContent='Switched to Google AR viewer. Tap "View in your space" again.'; document.querySelector('.stage').appendChild(n); setTimeout(()=>n.remove(),6000); }
+});
 // if no AR on this device, show the note instead of a dead button
 mv.addEventListener('load',()=>{ if(!mv.canActivateAR){ document.querySelector('.ar-btn').style.display='none'; document.querySelector('.noar').style.display='block'; } });
 </script>
