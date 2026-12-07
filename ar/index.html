@@ -27,11 +27,11 @@ model-viewer{width:100%;height:100%;min-height:58svh;--poster-color:transparent;
 .ar-btn svg{width:22px;height:22px}
 .hint{position:absolute;top:14px;left:50%;transform:translateX(-50%);font-size:12px;color:#5f5870;background:rgba(255,255,255,.85);padding:6px 12px;border-radius:999px;white-space:nowrap}
 .noar{position:absolute;left:12px;right:12px;bottom:18px;text-align:center;font-size:13px;color:#5f5870;background:rgba(255,255,255,.9);padding:10px 12px;border-radius:14px;display:none}
-model-viewer[ar-status="failed"] ~ .noar{display:block}
+
 .steps{padding:16px 20px 6px;display:grid;gap:10px}
 .steps li{list-style:none;display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.4;color:#e9e4f1}
 .steps b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--plum);color:var(--gold);display:grid;place-items:center;font-size:13px}
-.heal{position:absolute;left:12px;right:12px;top:52px;text-align:center;font-size:13px;color:#170E22;background:#F5B321;padding:10px 12px;border-radius:14px}.more{display:grid;gap:10px;padding:12px 20px 4px}.more .x{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;background:#2E1D4A;border:1.5px solid #4B2C73;border-radius:16px;padding:14px 16px;font-weight:700;font-size:15px}.more .x svg{width:22px;height:22px;color:#F5B321;flex:none}.cta{display:flex;gap:10px;padding:12px 20px 4px;flex-wrap:wrap}
+.help{margin:12px 20px 0;background:#2E1D4A;border:1.5px solid #F5B321;border-radius:16px;padding:14px 16px;font-size:14px;line-height:1.45;color:#e9e4f1}.help .hb{display:block;text-align:center;margin:10px 0;background:#F5B321;color:#170E22;font-weight:800;text-decoration:none;border-radius:999px;padding:12px}.help .sm{font-size:12.5px;color:#C9BEDA}.help a#arcore{color:#F5B321}.ar-btn:disabled{opacity:.7}.heal{position:absolute;left:12px;right:12px;top:52px;text-align:center;font-size:13px;color:#170E22;background:#F5B321;padding:10px 12px;border-radius:14px}.more{display:grid;gap:10px;padding:12px 20px 4px}.more .x{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;background:#2E1D4A;border:1.5px solid #4B2C73;border-radius:16px;padding:14px 16px;font-weight:700;font-size:15px}.more .x svg{width:22px;height:22px;color:#F5B321;flex:none}.cta{display:flex;gap:10px;padding:12px 20px 4px;flex-wrap:wrap}
 .cta a{flex:1 1 150px;text-align:center;text-decoration:none;border-radius:999px;padding:13px 16px;font-weight:800;font-size:14px}
 .cta .p{background:#fff;color:var(--ink)}.cta .s{border:2px solid var(--mist);color:#fff}
 .disc{padding:14px 20px 22px;font-size:11.5px;line-height:1.45;color:#9d92ae}
@@ -48,12 +48,13 @@ model-viewer[ar-status="failed"] ~ .noar{display:block}
 </section>
 <div class="stage">
   <model-viewer id="mv" src="/assets/ar/pump.glb" ios-src="/assets/ar/pump.usdz" alt="Illustrative 3D model of a vertical in-line pump"
-    ar ar-modes="webxr scene-viewer quick-look" ar-placement="floor" camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="800" rotation-per-second="18deg"
+    ar ar-modes="webxr quick-look" ar-placement="floor" camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="800" rotation-per-second="18deg"
     camera-orbit="35deg 78deg 3.4m" max-camera-orbit="auto auto 6m" camera-target="0m 0.55m 0m" field-of-view="30deg" min-camera-orbit="auto auto 1.5m" shadow-intensity="1" shadow-softness="0.8" exposure="1.05" environment-image="neutral" interaction-prompt="none">
-    <button slot="ar-button" class="ar-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg>View in your space</button>
+    <span slot="ar-button" hidden></span>
+    <button id="arbtn" class="ar-btn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg>View in your space</button>
   </model-viewer>
   <span class="hint">Drag to turn · pinch to zoom</span>
-  <p class="noar">Open this page in Chrome, not inside the QR scanner app. AR isn't available on this device or browser. You can still turn and zoom the 3D model. On a phone, open this page in Chrome (Android) or Safari (iPhone).</p>
+  <p class="noar">AR isn't available on this device or browser. You can still turn and zoom the 3D model. On a phone, open this page in Chrome (Android) or Safari (iPhone).</p>
 </div>
 <ol class="steps">
   <li><b>1</b><span>Tap <strong>View in your space</strong> and allow the camera.</span></li>
@@ -61,28 +62,46 @@ model-viewer[ar-status="failed"] ~ .noar{display:block}
   <li><b>3</b><span>The unit appears at real size. Drag with one finger to move it, twist with two fingers to rotate.</span></li>
 </ol>
 <div class="more">
-  <a id="webar" class="x" href="?mode=google" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><circle cx="12" cy="12" r="3"/></svg><span>Model drifting? <u>Try Google AR viewer</u></span></a>
   <a id="arx" class="x" href="#" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v6M12 15v6M5 12H3M21 12h-2M7 7l-1.5-1.5M17 17l1.5 1.5"/><circle cx="12" cy="12" r="3"/></svg>See it explode in AR</a>
   <a class="x" href="/3d-viewer/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h18M12 3v18"/><circle cx="12" cy="12" r="9"/></svg>Explore inside: exploded, cutaway, flow</a>
 </div>
 <div class="cta"><a class="p" href="/3d-product-videos/">See the 3D films</a><a class="s" href="https://wa.me/918197330612?text=Hi%2C%20I%20tried%20your%20AR%20demo">WhatsApp us</a></div>
 <p class="disc">All products shown are illustrative 3D models created by Growthryders for demonstration only. They do not represent any specific manufacturer's product. We build AR and photoreal 3D from your own CAD files.</p>
+<div id="help" class="help" hidden>
+  <p><b>AR didn't open?</b> Your scanner opened a mini-browser. Open this page in Chrome instead:</p>
+  <a class="hb" id="openchrome" href="#">Open in Chrome</a>
+  <p class="sm">Still nothing? Install or update <a id="arcore" href="https://play.google.com/store/apps/details?id=com.google.ar.core">Google Play Services for AR</a>, then try again.</p>
+</div>
 <script>
-const mv=document.getElementById('mv');
-// Android: animated exploded view in Google's native AR viewer
-if(/Android/i.test(navigator.userAgent)){ const f=location.origin+'/assets/ar/pump-explode.glb'; const a=document.getElementById('arx');
-  a.href='intent://arvr.google.com/scene-viewer/1.0?file='+encodeURIComponent(f)+'&mode=ar_preferred&title='+encodeURIComponent('Exploded view (illustrative)')+'#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url='+encodeURIComponent(location.origin+'/3d-viewer/')+';end;'; a.hidden=false; }
-// backup mode: browser AR (WebXR) for phones where Google's AR viewer won't start
-const mode=new URLSearchParams(location.search).get('mode');
-if(/Android/i.test(navigator.userAgent)){ const w=document.getElementById('webar'); if(mode==='google'){ mv.setAttribute('ar-modes','scene-viewer webxr'); w.href='?'; w.querySelector('span').innerHTML='Using Google AR viewer. <u>Switch back to browser AR</u>'; } else { w.href='?mode=google'; } w.hidden=false; }
-// self-healing: if browser AR fails to start, fall back to Google's AR viewer (Android) and say so
-let healed=false;
-mv.addEventListener('ar-status',e=>{
-  if(e.detail.status==='failed' && !healed){ healed=true; mv.setAttribute('ar-modes','scene-viewer quick-look');
-    const n=document.createElement('p'); n.className='heal'; n.textContent='Switched to Google AR viewer. Tap "View in your space" again.'; document.querySelector('.stage').appendChild(n); setTimeout(()=>n.remove(),6000); }
+const mv=document.getElementById('mv'), btn=document.getElementById('arbtn'), help=document.getElementById('help');
+const isAndroid=/Android/i.test(navigator.userAgent), isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const ORIGIN=location.origin, PAGE=ORIGIN+'/ar/';
+const sv=(file,pkg,mode,title)=>'intent://arvr.google.com/scene-viewer/1.0?file='+encodeURIComponent(ORIGIN+file)+'&mode='+mode+'&resizable=true&title='+encodeURIComponent(title)+'#Intent;scheme=https;package='+pkg+';action=android.intent.action.VIEW;end;';
+document.getElementById('openchrome').href='intent://'+location.host+'/ar/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(PAGE)+';end;';
+let webxr=false;
+if(navigator.xr&&navigator.xr.isSessionSupported){ navigator.xr.isSessionSupported('immersive-ar').then(v=>{webxr=v}).catch(()=>{}); }
+// Android native AR: ARCore's viewer first, then the Google app's, then show help. Each tap starts fresh.
+function nativeAR(file,title){
+  help.hidden=true; let left=false; const onHide=()=>{ if(document.visibilityState==='hidden') left=true; };
+  document.addEventListener('visibilitychange',onHide);
+  location.href=sv(file,'com.google.ar.core','ar_only',title);
+  setTimeout(()=>{ if(!left) location.href=sv(file,'com.google.android.googlequicksearchbox','ar_preferred',title); },1200);
+  setTimeout(()=>{ document.removeEventListener('visibilitychange',onHide); if(!left){ help.hidden=false; help.scrollIntoView({behavior:'smooth',block:'center'}); } },2800);
+}
+btn.addEventListener('click',async()=>{
+  if(isIOS){ if(mv.canActivateAR){ mv.activateAR(); } else { help.hidden=false; } return; }
+  if(isAndroid){
+    if(webxr){ try{ await mv.activateAR(); return; }catch(e){} }
+    nativeAR('/assets/ar/pump.glb','Pump (illustrative)'); return;
+  }
+  document.querySelector('.noar').style.display='block';
 });
-// if no AR on this device, show the note instead of a dead button
-mv.addEventListener('load',()=>{ if(!mv.canActivateAR){ document.querySelector('.ar-btn').style.display='none'; document.querySelector('.noar').style.display='block'; } });
+// browser AR failed after starting: fall back to native AR on the next tap
+mv.addEventListener('ar-status',e=>{ if(e.detail.status==='failed'){ webxr=false; } });
+// exploded view in AR (Android); iPhone gets the interactive viewer instead
+const ax=document.getElementById('arx');
+if(isAndroid){ ax.hidden=false; ax.addEventListener('click',ev=>{ ev.preventDefault(); nativeAR('/assets/ar/pump-explode.glb','Exploded view (illustrative)'); }); }
+if(!isAndroid&&!isIOS){ btn.textContent='Open this page on your phone for AR'; btn.disabled=true; }
 </script>
 </body>
 </html>
