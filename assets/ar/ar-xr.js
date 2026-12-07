@@ -91,13 +91,17 @@
 
   async function start(ui) {
     const B = build();
-    const { renderer, scene, camera, root, turn, reticle } = B;
+    const { renderer, scene, camera, root, turn, rig, reticle } = B;
+    const scaler = rig.parent, gel = ui.gesture;
     const st = { ex: 0, cut: 0, flow: 0 }, goal = { ex: 0, cut: 0, flow: 0 };
-    let placed = false, wantPlace = false, anchor = null, hitSource = null, spinA = 0, turnGoal = 0, last = 0;
-    let floorY = null, floorReal = false, realNow = false, freshHit = null, havePose = false, yFix = 0;
-    const EYE = 1.25;                                   // assumed phone height above the floor until the real floor is seen
+    let placed = false, anchor = null, needAnchor = false, hitSource = null, touchSource = null, spinA = 0, turnGoal = 0, last = 0;
+    let wantPlace = false, wantBring = false, tapAt = null, userScale = 1;
+    let floorY = null, floorReal = false, realNow = false, havePose = false, tracking = true, haveView = false;
+    let touchHit = null;                                  // last real surface point under a finger: {p, t}
+    const EYE = 1.25;                                     // assumed phone height above the floor until the real floor is seen
     const pos = new T.Vector3(), target = new T.Vector3(), vp = new T.Vector3(), dir = new T.Vector3(), q = new T.Quaternion(), up = new T.Vector3();
-    const hm = new T.Matrix4();
+    const hm = new T.Matrix4(), viewProj = new T.Matrix4(), invProj = new T.Matrix4(), viewWorld = new T.Matrix4(), viewInv = new T.Matrix4();
+    const ro = new T.Vector3(), rd = new T.Vector3(), hp3 = new T.Vector3(), sv = new T.Vector3();
 
     // hit-test is optional: the product shows and can be placed even if the phone never detects the floor
     const session = await navigator.xr.requestSession('immersive-ar', {
@@ -107,81 +111,129 @@
     renderer.xr.setReferenceSpaceType('local');
     await renderer.xr.setSession(session);
     try { const viewerSpace = await session.requestReferenceSpace('viewer'); hitSource = await session.requestHitTestSource({ space: viewerSpace }); } catch (e) { hitSource = null; }
+    try { touchSource = await session.requestHitTestSourceForTransientInput({ profile: 'generic-touchscreen' }); } catch (e) { touchSource = null; }
 
     function setMode(m) { Object.assign(goal, MODES[m]); ui.setActive(m); }
     function setRoot() { root.matrix.makeTranslation(pos.x, pos.y, pos.z); root.matrixWorldNeedsUpdate = true; reticle.matrix.copy(root.matrix); }
     function faceViewer() { const yaw = Math.atan2(vp.x - pos.x, vp.z - pos.z) + 0.35; if (isFinite(yaw)) { turnGoal = yaw; turn.rotation.y = yaw; } }
-    function move() { placed = false; wantPlace = false; yFix = 0; turn.position.y = 0; if (anchor && anchor.delete) { try { anchor.delete(); } catch (e) {} } anchor = null; ui.placed(false); }
+    function dropAnchor() { if (anchor && anchor.delete) { try { anchor.delete(); } catch (e) {} } anchor = null; }
+    function setScale(v) { userScale = Math.max(0.2, Math.min(3, v)); scaler.scale.setScalar(SCALE * userScale); B.fm.size = 0.024 * userScale; }
+    function isFloor(m, y) { up.set(m.elements[4], m.elements[5], m.elements[6]); return up.y > 0.8 && y < vp.y - 0.3; }
 
-    ui.bind({ mode: setMode, rotate: () => { turnGoal += Math.PI / 4; }, move, place: () => { wantPlace = true; }, exit: () => session.end() });
-    // a tap on the camera view also places it; taps on the buttons do not count
-    session.addEventListener('select', () => { if (!placed) wantPlace = true; });
+    // screen <-> world, from the phone's own camera matrices
+    function rayAt(cx, cy) { const r = gel.getBoundingClientRect(); const nx = ((cx - r.left) / r.width) * 2 - 1, ny = -(((cy - r.top) / r.height) * 2 - 1);
+      ro.setFromMatrixPosition(viewWorld); rd.set(nx, ny, 0.5).applyMatrix4(invProj).applyMatrix4(viewWorld).sub(ro).normalize(); }
+    function floorPoint(cx, cy, y, out) { if (!haveView) return false; rayAt(cx, cy); if (rd.y > -0.03) return false; const t = (y - ro.y) / rd.y; if (t < 0.25 || t > 8) return false; out.copy(ro).addScaledVector(rd, t); return true; }
+    function toScreen(v, out) { const r = gel.getBoundingClientRect(); sv.copy(v).applyMatrix4(viewInv).applyMatrix4(viewProj); out.x = r.left + (sv.x + 1) / 2 * r.width; out.y = r.top + (1 - sv.y) / 2 * r.height; return sv.z < 1; }
+    const sa = { x: 0, y: 0 }, sb = { x: 0, y: 0 }, c3 = new T.Vector3();
+    function onModel(cx, cy) { if (!haveView) return false; c3.set(pos.x, pos.y + 0.55 * userScale, pos.z); if (!toScreen(c3, sa)) return false; c3.y = pos.y + 1.15 * userScale; toScreen(c3, sb);
+      const rad = Math.max(70, Math.hypot(sa.x - sb.x, sa.y - sb.y) * 1.25); return Math.hypot(cx - sa.x, cy - sa.y) < rad; }
+
+    // touch: drag the product along the floor, pinch to resize, twist to rotate, tap the floor to put it there
+    const pts = new Map(); let drag = null, pinch = null;
+    const two = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, a: Math.atan2(b.y - a.y, b.x - a.x) }; };
+    function down(e) {
+      try { gel.setPointerCapture(e.pointerId); } catch (x) {}
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now(), multi: pts.size > 0 });
+      if (pts.size === 2) { drag = null; const g = two(); pinch = { d0: g.d, a0: g.a, s0: userScale, yaw0: turnGoal }; pts.forEach(p => { p.multi = true; }); }
+      else if (pts.size === 1 && placed && onModel(e.clientX, e.clientY)) {
+        // slide on a plane through the middle of the product so it follows the finger; fall back to the floor plane
+        let py = pos.y + 0.5 * userScale; if (!floorPoint(e.clientX, e.clientY, py, hp3)) { py = pos.y; if (!floorPoint(e.clientX, e.clientY, py, hp3)) return; }
+        drag = { ox: pos.x - hp3.x, oz: pos.z - hp3.z, py, moved: false };
+      }
+    }
+    function moveP(e) {
+      const p = pts.get(e.pointerId); if (!p) return; p.x = e.clientX; p.y = e.clientY;
+      if (pinch && pts.size === 2) { const g = two(); setScale(pinch.s0 * g.d / pinch.d0); let da = g.a - pinch.a0; da = Math.atan2(Math.sin(da), Math.cos(da)); turnGoal = pinch.yaw0 - da; turn.rotation.y = turnGoal; }
+      else if (drag && pts.size === 1 && Math.hypot(p.x - p.x0, p.y - p.y0) > 8 && floorPoint(p.x, p.y, drag.py, hp3)) {
+        if (!drag.moved) { drag.moved = true; dropAnchor(); }
+        const nx = hp3.x + drag.ox, nz = hp3.z + drag.oz; if (Math.hypot(nx - vp.x, nz - vp.z) < 7) { pos.x = nx; pos.z = nz; setRoot(); }
+      }
+    }
+    function upP(e) {
+      const p = pts.get(e.pointerId); if (!p) return; pts.delete(e.pointerId);
+      const quick = !p.multi && performance.now() - p.t0 < 450 && Math.hypot(p.x - p.x0, p.y - p.y0) < 14;
+      if (drag && drag.moved) needAnchor = true;
+      if (quick && !(drag && drag.moved) && e.type !== 'pointercancel') { if (!(placed && onModel(p.x, p.y))) tapAt = { x: p.x, y: p.y, t: performance.now() }; }
+      if (pts.size < 2) pinch = null; if (pts.size === 0) drag = null;
+    }
+    gel.addEventListener('pointerdown', down); gel.addEventListener('pointermove', moveP); gel.addEventListener('pointerup', upP); gel.addEventListener('pointercancel', upP);
+
+    ui.bind({ mode: setMode, rotate: () => { turnGoal += Math.PI / 4; }, place: () => { wantPlace = true; }, bring: () => { wantBring = true; }, size: () => setScale(1), exit: () => session.end() });
     ui.overlay.addEventListener('beforexrselect', e => { if (e.target.closest('.xr-bar, .xr-top, .xr-place')) e.preventDefault(); });
     session.addEventListener('end', () => {
-      renderer.setAnimationLoop(null);
-      if (anchor && anchor.delete) { try { anchor.delete(); } catch (e) {} }
+      renderer.setAnimationLoop(null); dropAnchor();
       if (hitSource && hitSource.cancel) { try { hitSource.cancel(); } catch (e) {} }
-      root.visible = false; reticle.visible = false; turn.position.y = 0;
+      if (touchSource && touchSource.cancel) { try { touchSource.cancel(); } catch (e) {} }
+      gel.removeEventListener('pointerdown', down); gel.removeEventListener('pointermove', moveP); gel.removeEventListener('pointerup', upP); gel.removeEventListener('pointercancel', upP);
+      root.visible = false; reticle.visible = false; setScale(1);
       ui.ended();
     });
 
-    setMode('assembled'); ui.placed(false);
+    setScale(1); setMode('assembled'); ui.placed(false);
+    if (ui.test) ui.test({ toScreen: (x, y, z) => { const o = {}; c3.set(x, y, z); toScreen(c3, o); return o; }, state: () => ({ pos: [pos.x, pos.y, pos.z].map(v => +v.toFixed(3)), scale: +userScale.toFixed(3), yaw: +turnGoal.toFixed(3), placed, anchor: !!anchor, floorReal, floorY: floorY === null ? null : +floorY.toFixed(3), vp: [vp.x, vp.y, vp.z].map(v => +v.toFixed(3)) }) });
+    function fix(msgReal) { placed = true; reticle.visible = false; dropAnchor(); needAnchor = true; setRoot(); ui.placed(true, msgReal); }
 
-    let errShown = false, frames = 0, hitCount = 0;
+    let errShown = false, frames = 0, hitCount = 0, pendingAnchor = null;
     renderer.setAnimationLoop((time, frame) => { try {
       frames++;
       const dt = last ? Math.min(0.05, (time - last) / 1000) : 0.016; last = time;
       const ref = renderer.xr.getReferenceSpace();
-      if (frame && ref) {
-        const vpose = frame.getViewerPose(ref);
-        if (vpose) {
-          const t = vpose.transform; vp.set(t.position.x, t.position.y, t.position.z);
-          q.set(t.orientation.x, t.orientation.y, t.orientation.z, t.orientation.w); dir.set(0, 0, -1).applyQuaternion(q);
-          if (floorY === null) floorY = vp.y - EYE;
-          // real floor from the phone, when it can see one (upward-facing surface below the phone)
-          realNow = false; freshHit = null;
-          if (hitSource) {
-            const hits = frame.getHitTestResults(hitSource); hitCount = hits.length;
-            for (let i = 0; i < hits.length && !realNow; i++) {
-              const hp = hits[i].getPose(ref); if (!hp) continue;
-              hm.fromArray(hp.transform.matrix); up.set(hm.elements[4], hm.elements[5], hm.elements[6]);
-              if (up.y > 0.8 && hp.transform.position.y < vp.y - 0.3) {
-                realNow = true; freshHit = hits[i]; floorReal = true; floorY = hp.transform.position.y;
-                target.set(hp.transform.position.x, floorY, hp.transform.position.z);
-              }
-            }
+      const vpose = frame && ref ? frame.getViewerPose(ref) : null;
+      const ok = !!vpose && !vpose.emulatedPosition;
+      if (ok !== tracking) { tracking = ok; ui.tracking && ui.tracking(ok, placed); }
+      if (vpose) {
+        const t = vpose.transform; vp.set(t.position.x, t.position.y, t.position.z);
+        q.set(t.orientation.x, t.orientation.y, t.orientation.z, t.orientation.w); dir.set(0, 0, -1).applyQuaternion(q);
+        const v0 = vpose.views[0]; if (v0) { viewProj.fromArray(v0.projectionMatrix); invProj.copy(viewProj).invert(); viewWorld.fromArray(v0.transform.matrix); viewInv.copy(viewWorld).invert(); haveView = true; }
+        if (floorY === null) floorY = vp.y - EYE;
+        // real floor where the phone is pointing, when the phone can see one
+        realNow = false;
+        if (hitSource) {
+          const hits = frame.getHitTestResults(hitSource); hitCount = hits.length;
+          for (let i = 0; i < hits.length && !realNow; i++) {
+            const hp = hits[i].getPose(ref); if (!hp) continue; hm.fromArray(hp.transform.matrix);
+            if (isFloor(hm, hp.transform.position.y)) { realNow = true; floorReal = true; floorY = hp.transform.position.y; target.set(hp.transform.position.x, floorY, hp.transform.position.z); }
           }
-          if (!placed) {
-            if (!realNow) {                              // no floor seen: where the phone is pointing, on the assumed floor
-              let dist = 1.5;
-              if (dir.y < -0.12) dist = Math.max(0.7, Math.min(3, Math.hypot(dir.x, dir.z) * ((floorY - vp.y) / dir.y)));
-              const hl = Math.hypot(dir.x, dir.z) || 1;
-              target.set(vp.x + dir.x / hl * dist, floorY, vp.z + dir.z / hl * dist);
-            }
-            if (!havePose) { pos.copy(target); havePose = true; } else pos.lerp(target, 0.3);
-            setRoot(); faceViewer(); root.visible = true; reticle.visible = true;
-            ui.found(realNow);
-            if (wantPlace) {
-              wantPlace = false; placed = true; reticle.visible = false; yFix = 0;
-              const done = a => { anchor = a; };
-              try {
-                if (freshHit && freshHit.createAnchor) freshHit.createAnchor().then(done).catch(() => {});
-                else if (frame.createAnchor && global.XRRigidTransform) frame.createAnchor(new XRRigidTransform({ x: pos.x, y: pos.y, z: pos.z }), ref).then(done).catch(() => {});
-              } catch (e) {}
-              ui.placed(true, floorReal);
-            }
-          } else {
-            if (anchor && frame.trackedAnchors && frame.trackedAnchors.has(anchor)) {
-              const ap = frame.getPose(anchor.anchorSpace, ref);
-              if (ap) { root.matrix.makeTranslation(ap.transform.position.x, ap.transform.position.y, ap.transform.position.z); root.matrixWorldNeedsUpdate = true; }
-            }
-            // placed on the assumed floor and the real floor shows up later: settle onto it
-            if (realNow) { const ry = root.matrix.elements[13]; const want = floorY - ry; if (Math.abs(want) < 1.2) yFix = want; }
-            turn.position.y += (yFix - turn.position.y) * Math.min(1, dt * 4);
+        }
+        // real surface under a finger, when the phone can see one
+        if (touchSource && frame.getHitTestResultsForTransientInput) {
+          const tr = frame.getHitTestResultsForTransientInput(touchSource);
+          for (let i = 0; i < tr.length; i++) { const r0 = tr[i].results && tr[i].results[0]; const hp = r0 && r0.getPose(ref); if (!hp) continue; hm.fromArray(hp.transform.matrix);
+            if (isFloor(hm, hp.transform.position.y)) touchHit = { p: new T.Vector3(hp.transform.position.x, hp.transform.position.y, hp.transform.position.z), t: performance.now() }; }
+        }
+        if (!realNow) {                                  // no floor seen: where the phone is pointing, on the floor as best known
+          let dist = 1.5; const hl = Math.hypot(dir.x, dir.z) || 1;
+          if (dir.y < -0.12) dist = Math.max(0.7, Math.min(3, hl * ((floorY - vp.y) / dir.y)));
+          target.set(vp.x + dir.x / hl * dist, floorY, vp.z + dir.z / hl * dist);
+        }
+        // a tap on the floor puts the product exactly there (first placing and any time after)
+        if (tapAt) {
+          const tp = tapAt; tapAt = null; let done = false;
+          if (touchHit && Math.abs(touchHit.t - tp.t) < 700) { pos.copy(touchHit.p); floorY = pos.y; floorReal = true; done = true; }
+          else if (floorPoint(tp.x, tp.y, floorY, hp3) && Math.hypot(hp3.x - vp.x, hp3.z - vp.z) < 7) { pos.copy(hp3); done = true; }
+          else if (!placed) { pos.copy(target); done = true; }
+          if (done) { havePose = true; if (!placed) faceViewer(); fix(floorReal); }
+        }
+        if (wantBring) { wantBring = false; pos.copy(target); havePose = true; faceViewer(); fix(floorReal); }
+        if (!placed) {
+          if (!havePose) { pos.copy(target); havePose = true; } else pos.lerp(target, 0.3);
+          setRoot(); faceViewer(); root.visible = true; reticle.visible = true;
+          if (tracking) ui.found(realNow);
+          if (wantPlace) { wantPlace = false; fix(floorReal); }
+        } else {
+          wantPlace = false;
+          if (needAnchor && !drag && ok) { needAnchor = false;
+            try { if (frame.createAnchor && global.XRRigidTransform) { const mine = {}; anchor = null; pendingAnchor = mine;
+              frame.createAnchor(new XRRigidTransform({ x: pos.x, y: pos.y, z: pos.z }), ref).then(a => { if (pendingAnchor === mine && placed && !(drag && drag.moved)) anchor = a; else if (a.delete) a.delete(); }).catch(() => {}); } } catch (e) {} }
+          // locked: the anchor keeps it on the same real-world spot; nothing else moves it
+          if (anchor && !(drag && drag.moved) && frame.trackedAnchors && frame.trackedAnchors.has(anchor)) {
+            const ap = frame.getPose(anchor.anchorSpace, ref);
+            if (ap && !ap.emulatedPosition) { pos.set(ap.transform.position.x, ap.transform.position.y, ap.transform.position.z); setRoot(); }
           }
-        } else if (!placed) { ui.tracking && ui.tracking(false); }
+        }
       }
-      if (ui.debug && frames % 20 === 0) ui.debug('f' + frames + ' hits ' + hitCount + ' floor ' + (floorReal ? 'real' : 'est') + ' placed ' + placed + ' anchor ' + !!anchor);
+      if (ui.debug && frames % 20 === 0) ui.debug('f' + frames + ' hits ' + hitCount + ' floor ' + (floorReal ? 'real' : 'est') + ' placed ' + placed + ' anchor ' + !!anchor + ' trk ' + tracking);
       step(B, st, goal, dt, time, turn, () => turnGoal, (v) => { spinA = v; }, spinA);
       renderer.render(scene, camera);
     } catch (e) { if (!errShown) { errShown = true; ui.error && ui.error('frame: ' + e.message); } } });
