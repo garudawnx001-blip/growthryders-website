@@ -31,6 +31,19 @@ model-viewer{width:100%;height:100%;min-height:58svh;--poster-color:transparent;
 .steps{padding:16px 20px 6px;display:grid;gap:10px}
 .steps li{list-style:none;display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.4;color:#e9e4f1}
 .steps b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--plum);color:var(--gold);display:grid;place-items:center;font-size:13px}
+.xr-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
+.xr-ov{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;font-family:inherit}
+.xr-ov[hidden]{display:none}
+.xr-top{display:flex;align-items:center;gap:10px;padding:16px 14px;pointer-events:auto}
+.xr-top p{flex:1;margin:0;background:rgba(23,14,34,.78);color:#fff;font-size:14px;font-weight:600;padding:10px 14px;border-radius:14px;text-align:center}
+.xr-top button{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:rgba(23,14,34,.78);color:#fff;font-size:18px}
+.xr-bar{padding:12px 10px calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:8px;pointer-events:auto}
+.xr-bar[data-off="1"]{opacity:.35;pointer-events:none}
+.xr-modes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:rgba(23,14,34,.82);padding:6px;border-radius:18px}
+.xr-modes button{border:0;border-radius:13px;padding:12px 4px;font-weight:700;font-size:13.5px;line-height:1;font-family:inherit;color:#fff;background:transparent}
+.xr-modes button[aria-pressed="true"]{background:#F5B321;color:#170E22}
+.xr-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.xr-tools button{border:0;border-radius:14px;padding:12px;font-weight:700;font-size:14px;font-family:inherit;color:#fff;background:rgba(23,14,34,.82)}
 .help{margin:12px 20px 0;background:#2E1D4A;border:1.5px solid #F5B321;border-radius:16px;padding:14px 16px;font-size:14px;line-height:1.45;color:#e9e4f1}.help .hb{display:block;text-align:center;margin:10px 0;background:#F5B321;color:#170E22;font-weight:800;text-decoration:none;border-radius:999px;padding:12px}.help button.hb{width:100%;border:0;font:inherit;font-weight:800;cursor:pointer}.help .hb.alt{background:transparent;color:#fff;border:1.5px solid #C9BEDA}.help .sm{font-size:12.5px;color:#C9BEDA}.help a#arcore{color:#F5B321}.ar-btn:disabled{opacity:.7}.heal{position:absolute;left:12px;right:12px;top:52px;text-align:center;font-size:13px;color:#170E22;background:#F5B321;padding:10px 12px;border-radius:14px}.more{display:grid;gap:10px;padding:12px 20px 4px}.more .x{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;background:#2E1D4A;border:1.5px solid #4B2C73;border-radius:16px;padding:14px 16px;font-weight:700;font-size:15px}.more .x svg{width:22px;height:22px;color:#F5B321;flex:none}.cta{display:flex;gap:10px;padding:12px 20px 4px;flex-wrap:wrap}
 .cta a{flex:1 1 150px;text-align:center;text-decoration:none;border-radius:999px;padding:13px 16px;font-weight:800;font-size:14px}
 .cta .p{background:#fff;color:var(--ink)}.cta .s{border:2px solid var(--mist);color:#fff}
@@ -58,20 +71,32 @@ model-viewer{width:100%;height:100%;min-height:58svh;--poster-color:transparent;
 </div>
 <ol class="steps">
   <li><b>1</b><span>Tap <strong>View in your space</strong> and allow the camera.</span></li>
-  <li><b>2</b><span>Move your phone slowly in a circle over the floor until the dots or grid appear, then tap where you want it. Good light and a patterned floor or rug work best.</span></li>
-  <li><b>3</b><span>It stays anchored at real size. Drag with one finger to move it, twist with two fingers to rotate, pinch to resize.</span></li>
+  <li><b>2</b><span>Move your phone slowly over the floor until a yellow ring appears, then tap to place it. It stays anchored there.</span></li>
+  <li><b>3</b><span>Tap <strong>Exploded</strong>, <strong>Cutaway</strong> or <strong>Flow</strong> at the bottom of the screen. Use Rotate to turn it and Move to place it somewhere else.</span></li>
 </ol>
 <div class="more">
-  <a id="arx" class="x" href="#" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v6M12 15v6M5 12H3M21 12h-2M7 7l-1.5-1.5M17 17l1.5 1.5"/><circle cx="12" cy="12" r="3"/></svg>See it explode in AR</a>
   <a class="x" href="/3d-viewer/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h18M12 3v18"/><circle cx="12" cy="12" r="9"/></svg>Explore inside: exploded, cutaway, flow</a>
 </div>
 <div class="cta"><a class="p" href="/3d-product-videos/">See the 3D films</a><a class="s" href="https://wa.me/918197330612?text=Hi%2C%20I%20tried%20your%20AR%20demo">WhatsApp us</a></div>
 <p class="disc">All products shown are illustrative 3D models created by Growthryders for demonstration only. They do not represent any specific manufacturer's product. We build AR and photoreal 3D from your own CAD files.</p>
+<div id="xr" class="xr-ov" hidden>
+  <div class="xr-top"><p id="xrmsg">Move your phone slowly over the floor</p><button id="xrexit" type="button" aria-label="Close AR">✕</button></div>
+  <div class="xr-bar">
+    <div class="xr-modes" role="group" aria-label="View">
+      <button data-m="assembled" type="button">Assembled</button><button data-m="exploded" type="button">Exploded</button><button data-m="cutaway" type="button">Cutaway</button><button data-m="flow" type="button">Flow</button>
+    </div>
+    <div class="xr-tools"><button id="xrrot" type="button">Rotate</button><button id="xrmove" type="button">Move</button></div>
+  </div>
+</div>
 <div id="help" class="help" hidden>
-  <p><b>AR didn't open?</b> Open this page in Chrome and tap again:</p>
+  <p><b>For the Exploded, Cutaway and Flow buttons in AR,</b> open this page in Chrome:</p>
   <a class="hb" id="openchrome" href="#">Open in Chrome</a>
   <p class="sm">Still nothing? Install or update <a id="arcore" href="https://play.google.com/store/apps/details?id=com.google.ar.core">Google Play Services for AR</a>, then try again.</p>
 </div>
+<script>window.__neutral=true;</script>
+<script src="/assets/3d-viewer/three.min.js" defer></script>
+<script src="/assets/3d-viewer/machines.js" defer></script>
+<script src="/assets/ar/ar-xr.js" defer></script>
 <script>
 const mv=document.getElementById('mv'), btn=document.getElementById('arbtn'), help=document.getElementById('help');
 const isAndroid=/Android/i.test(navigator.userAgent), isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -86,14 +111,24 @@ function nativeAR(file,title){
   setTimeout(()=>{ if(!left) location.href=sv(file,'com.google.android.googlequicksearchbox','ar_preferred',title); },1200);
   setTimeout(()=>{ document.removeEventListener('visibilitychange',onHide); if(!left){ help.hidden=false; help.scrollIntoView({behavior:'smooth',block:'center'}); } },2800);
 }
-btn.addEventListener('click',async()=>{
+// our own AR (Chrome on Android): anchored, with Assembled / Exploded / Cutaway / Flow buttons
+let xrOK=false, running=false;
+const ov=document.getElementById('xr'), msg=document.getElementById('xrmsg'), bar=ov.querySelector('.xr-bar');
+const ui={ overlay:ov,
+  setActive:m=>ov.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m)),
+  found:f=>{ if(!ui._placed) msg.textContent=f?'Tap the screen to place it here':'Move your phone slowly over the floor'; },
+  placed:p=>{ ui._placed=p; bar.dataset.off=p?'0':'1'; msg.textContent=p?'Tap a button to explore':'Move your phone slowly over the floor'; },
+  bind:h=>{ ov.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>h.mode(b.dataset.m)); document.getElementById('xrrot').onclick=h.rotate; document.getElementById('xrmove').onclick=h.move; document.getElementById('xrexit').onclick=h.exit; },
+  ended:()=>{ ov.hidden=true; running=false; }
+};
+window.addEventListener('load',async()=>{ if(isAndroid&&window.GRYAR){ xrOK=await GRYAR.supported(); if(xrOK) setTimeout(()=>{ try{ GRYAR.build(); }catch(e){ xrOK=false; } },300); } });
+btn.addEventListener('click',()=>{
   if(isIOS){ if(mv.canActivateAR){ mv.activateAR(); } else { help.hidden=false; } return; }
-  if(isAndroid){ nativeAR('/assets/ar/pump.glb','Pump (illustrative)'); return; }
+  if(isAndroid){
+    if(xrOK&&!running){ running=true; ov.hidden=false; GRYAR.start(ui).catch(()=>{ running=false; ov.hidden=true; nativeAR('/assets/ar/pump.glb','Pump (illustrative)'); }); return; }
+    nativeAR('/assets/ar/pump.glb','Pump (illustrative)'); return; }
   document.querySelector('.noar').style.display='block';
 });
-// exploded view in AR (Android); iPhone gets the interactive viewer instead
-const ax=document.getElementById('arx');
-if(isAndroid){ ax.hidden=false; ax.addEventListener('click',ev=>{ ev.preventDefault(); nativeAR('/assets/ar/pump-explode.glb','Exploded view (illustrative)'); }); }
 if(!isAndroid&&!isIOS){ btn.textContent='Open this page on your phone for AR'; btn.disabled=true; }
 </script>
 </body>
