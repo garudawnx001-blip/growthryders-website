@@ -75,6 +75,7 @@ model-viewer{width:100%;height:100%;min-height:58svh;--poster-color:transparent;
   <li><b>3</b><span>Tap <strong>Exploded</strong>, <strong>Cutaway</strong> or <strong>Flow</strong> at the bottom of the screen. Use Rotate to turn it and Move to place it somewhere else.</span></li>
 </ol>
 <div class="more">
+  <a id="iosx" class="x" rel="ar" href="/assets/ar/pump-explode.usdz" hidden><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23F5B321%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M12%203v6M12%2015v6M5%2012H3M21%2012h-2M7%207l-1.5-1.5M17%2017l1.5%201.5%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22/%3E%3C/svg%3E" width="22" height="22" alt=""><span>See it explode in AR</span></a>
   <a class="x" href="/3d-viewer/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h18M12 3v18"/><circle cx="12" cy="12" r="9"/></svg>Explore inside: exploded, cutaway, flow</a>
 </div>
 <div class="cta"><a class="p" href="/3d-product-videos/">See the 3D films</a><a class="s" href="https://wa.me/918197330612?text=Hi%2C%20I%20tried%20your%20AR%20demo">WhatsApp us</a></div>
@@ -129,6 +130,7 @@ btn.addEventListener('click',()=>{
     nativeAR('/assets/ar/pump.glb','Pump (illustrative)'); return; }
   document.querySelector('.noar').style.display='block';
 });
+if(isIOS){ document.getElementById('iosx').hidden=false; }
 if(!isAndroid&&!isIOS){ btn.textContent='Open this page on your phone for AR'; btn.disabled=true; }
 </script>
 </body>
