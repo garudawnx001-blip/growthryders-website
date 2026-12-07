@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>See it in your space | AR demo | Growthryders</title>
+<meta name="description" content="Live AR demo by Growthryders: place a full-size 3D product on your own floor with your phone. No app needed, on Android and iPhone.">
+<link rel="canonical" href="https://growthryders.in/ar/">
+<link rel="icon" href="/favicon.ico?v=3" sizes="any">
+<meta name="theme-color" content="#170E22">
+<script type="module" src="/assets/ar/model-viewer.min.js"></script>
+<style>
+:root{--ink:#170E22;--plum:#4B2C73;--gold:#F5B321;--mist:#C9BEDA;--paper:#F4F2F7}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;background:var(--ink);color:#fff;display:flex;flex-direction:column;min-height:100svh}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px}
+header img{height:28px;display:block}
+header a{color:var(--mist);font-size:13px;text-decoration:none}
+.intro{padding:4px 20px 14px}
+.intro p.k{font-size:12px;font-weight:700;color:var(--gold);letter-spacing:.02em}
+.intro h1{font-size:28px;line-height:1.12;font-weight:800;margin-top:6px}
+.intro p.l{font-size:15px;line-height:1.45;color:var(--mist);margin-top:8px;max-width:520px}
+.stage{position:relative;flex:1;min-height:58svh;padding-bottom:0;margin:0 12px;border-radius:22px;overflow:hidden;background:radial-gradient(120% 90% at 50% 40%,#fff 0%,#f3f2f6 55%,#e6e3ec 100%)}
+model-viewer{width:100%;height:100%;min-height:58svh;--poster-color:transparent;--progress-bar-color:var(--gold)}
+.ar-btn{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;border:0;border-radius:999px;background:var(--gold);color:var(--ink);font-weight:800;font-size:16px;line-height:1;font-family:inherit;padding:16px 26px;box-shadow:0 10px 30px rgba(23,14,34,.25);cursor:pointer;white-space:nowrap}
+.ar-btn svg{width:22px;height:22px}
+.hint{position:absolute;top:14px;left:50%;transform:translateX(-50%);font-size:12px;color:#5f5870;background:rgba(255,255,255,.85);padding:6px 12px;border-radius:999px;white-space:nowrap}
+.noar{position:absolute;left:12px;right:12px;bottom:18px;text-align:center;font-size:13px;color:#5f5870;background:rgba(255,255,255,.9);padding:10px 12px;border-radius:14px;display:none}
+model-viewer[ar-status="failed"] ~ .noar{display:block}
+.steps{padding:16px 20px 6px;display:grid;gap:10px}
+.steps li{list-style:none;display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.4;color:#e9e4f1}
+.steps b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--plum);color:var(--gold);display:grid;place-items:center;font-size:13px}
+.cta{display:flex;gap:10px;padding:12px 20px 4px;flex-wrap:wrap}
+.cta a{flex:1 1 150px;text-align:center;text-decoration:none;border-radius:999px;padding:13px 16px;font-weight:800;font-size:14px}
+.cta .p{background:#fff;color:var(--ink)}.cta .s{border:2px solid var(--mist);color:#fff}
+.disc{padding:14px 20px 22px;font-size:11.5px;line-height:1.45;color:#9d92ae}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media (min-width:900px){body{display:grid;grid-template-columns:420px 1fr;grid-template-rows:auto 1fr auto;min-height:100vh}header{grid-column:1/3}.stage{grid-column:2;grid-row:2/4;margin:0 20px 20px 0}.intro,.steps,.cta,.disc{grid-column:1}.intro h1{font-size:40px}}
+</style>
+</head>
+<body>
+<header><a href="/" aria-label="Growthryders home"><img src="/assets/email/gry-logo-white.png" alt="Growthryders"></a><a href="/3d-product-videos/">3D product videos</a></header>
+<section class="intro">
+  <p class="k">Live AR demo · no app needed</p>
+  <h1>Put this product on your floor.</h1>
+  <p class="l">Tap the button, point your phone at the floor, and a full-size unit appears in your room. Walk around it, look underneath, see its real size.</p>
+</section>
+<div class="stage">
+  <model-viewer id="mv" src="/assets/ar/pump.glb" ios-src="/assets/ar/pump.usdz" alt="Illustrative 3D model of a vertical in-line pump"
+    ar ar-modes="webxr scene-viewer quick-look" ar-placement="floor" camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="800" rotation-per-second="18deg"
+    camera-orbit="35deg 78deg 3.4m" max-camera-orbit="auto auto 6m" camera-target="0m 0.55m 0m" field-of-view="30deg" min-camera-orbit="auto auto 1.5m" shadow-intensity="1" shadow-softness="0.8" exposure="1.05" environment-image="neutral" interaction-prompt="none">
+    <button slot="ar-button" class="ar-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg>View in your space</button>
+  </model-viewer>
+  <span class="hint">Drag to turn · pinch to zoom</span>
+  <p class="noar">AR isn't available on this device or browser. You can still turn and zoom the 3D model. On a phone, open this page in Chrome (Android) or Safari (iPhone).</p>
+</div>
+<ol class="steps">
+  <li><b>1</b><span>Tap <strong>View in your space</strong> and allow the camera.</span></li>
+  <li><b>2</b><span>Move your phone slowly over the floor until it finds the surface.</span></li>
+  <li><b>3</b><span>The unit appears at real size. Walk around it, or drag to move it.</span></li>
+</ol>
+<div class="cta"><a class="p" href="/3d-product-videos/">See the 3D films</a><a class="s" href="https://wa.me/918197330612?text=Hi%2C%20I%20tried%20your%20AR%20demo">WhatsApp us</a></div>
+<p class="disc">All products shown are illustrative 3D models created by Growthryders for demonstration only. They do not represent any specific manufacturer's product. We build AR and photoreal 3D from your own CAD files.</p>
+<script>
+// if no AR on this device, show the note instead of a dead button
+const mv=document.getElementById('mv');
+mv.addEventListener('load',()=>{ if(!mv.canActivateAR){ document.querySelector('.ar-btn').style.display='none'; document.querySelector('.noar').style.display='block'; } });
+</script>
+</body>
+</html>
