@@ -44,7 +44,7 @@ model-viewer{width:100%;height:100%;min-height:58svh;--poster-color:transparent;
 .xr-modes button[aria-pressed="true"]{background:#F5B321;color:#170E22}
 .xr-place{position:absolute;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);border:0;border-radius:999px;background:#F5B321;color:#170E22;font-weight:800;font-size:17px;font-family:inherit;padding:16px 34px;pointer-events:auto;box-shadow:0 8px 24px rgba(0,0,0,.3)}.xr-place[hidden]{display:none}.xr-err{background:#b3121f!important}.xr-tools{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:8px}
 .xr-tools button{border:0;border-radius:14px;padding:12px;font-weight:700;font-size:14px;font-family:inherit;color:#fff;background:rgba(23,14,34,.82)}
-.help{margin:12px 20px 0;background:#2E1D4A;border:1.5px solid #F5B321;border-radius:16px;padding:14px 16px;font-size:14px;line-height:1.45;color:#e9e4f1}.help .hb{display:block;text-align:center;margin:10px 0;background:#F5B321;color:#170E22;font-weight:800;text-decoration:none;border-radius:999px;padding:12px}.help button.hb{width:100%;border:0;font:inherit;font-weight:800;cursor:pointer}.help .hb.alt{background:transparent;color:#fff;border:1.5px solid #C9BEDA}.help .sm{font-size:12.5px;color:#C9BEDA}.help a#arcore{color:#F5B321}.ar-btn:disabled{opacity:.7}.heal{position:absolute;left:12px;right:12px;top:52px;text-align:center;font-size:13px;color:#170E22;background:#F5B321;padding:10px 12px;border-radius:14px}.more{display:grid;gap:10px;padding:12px 20px 4px}.more .x{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;background:#2E1D4A;border:1.5px solid #4B2C73;border-radius:16px;padding:14px 16px;font-weight:700;font-size:15px}.more .x svg{width:22px;height:22px;color:#F5B321;flex:none}.cta{display:flex;gap:10px;padding:12px 20px 4px;flex-wrap:wrap}
+.help{margin:12px 20px 0;background:#2E1D4A;border:1.5px solid #F5B321;border-radius:16px;padding:14px 16px;font-size:14px;line-height:1.45;color:#e9e4f1}.help .hb{display:block;text-align:center;margin:10px 0;background:#F5B321;color:#170E22;font-weight:800;text-decoration:none;border-radius:999px;padding:12px}.help button.hb{width:100%;border:0;font:inherit;font-weight:800;cursor:pointer}.help .hb.alt{background:transparent;color:#fff;border:1.5px solid #C9BEDA}.help .sm{font-size:12.5px;color:#C9BEDA}.help a#arcore{color:#F5B321}.ar-btn:disabled{opacity:.7}.heal{position:absolute;left:12px;right:12px;top:52px;text-align:center;font-size:13px;color:#170E22;background:#F5B321;padding:10px 12px;border-radius:14px}.iosar{background:#2E1D4A;border:1.5px solid #4B2C73;border-radius:16px;padding:14px}.iosar[hidden]{display:none}.iosar p{font-size:13px;font-weight:700;color:#F5B321;margin-bottom:10px}.iosar p.sm{font-weight:400;color:#C9BEDA;font-size:12px;margin:10px 0 0}.iosgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.iosgrid a{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;background:#170E22;border-radius:12px;padding:13px 12px;font-weight:700;font-size:15px}.iosgrid img{flex:none}.more{display:grid;gap:10px;padding:12px 20px 4px}.more .x{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;background:#2E1D4A;border:1.5px solid #4B2C73;border-radius:16px;padding:14px 16px;font-weight:700;font-size:15px}.more .x svg{width:22px;height:22px;color:#F5B321;flex:none}.cta{display:flex;gap:10px;padding:12px 20px 4px;flex-wrap:wrap}
 .cta a{flex:1 1 150px;text-align:center;text-decoration:none;border-radius:999px;padding:13px 16px;font-weight:800;font-size:14px}
 .cta .p{background:#fff;color:var(--ink)}.cta .s{border:2px solid var(--mist);color:#fff}
 .disc{padding:14px 20px 22px;font-size:11.5px;line-height:1.45;color:#9d92ae}
@@ -69,13 +69,22 @@ model-viewer{width:100%;height:100%;min-height:58svh;--poster-color:transparent;
   <span class="hint">Drag to turn · pinch to zoom</span>
   <p class="noar">AR isn't available on this device or browser. You can still turn and zoom the 3D model. On a phone, open this page in Chrome (Android) or Safari (iPhone).</p>
 </div>
-<ol class="steps">
+<ol class="steps" id="steps">
   <li><b>1</b><span>Tap <strong>View in your space</strong> and allow the camera.</span></li>
   <li><b>2</b><span>The pump appears in front of you, fixed in place. Tap the floor to move it to that spot.</span></li>
   <li><b>3</b><span>Drag it to move, pinch to resize, twist to turn. Tap <strong>Exploded</strong>, <strong>Cutaway</strong> or <strong>Flow</strong>. Walk anywhere and tap <strong>Bring here</strong> to move it to you.</span></li>
 </ol>
 <div class="more">
-  <a id="iosx" class="x" rel="ar" href="/assets/ar/pump-explode.usdz" hidden><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23F5B321%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M12%203v6M12%2015v6M5%2012H3M21%2012h-2M7%207l-1.5-1.5M17%2017l1.5%201.5%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22/%3E%3C/svg%3E" width="22" height="22" alt=""><span>See it explode in AR</span></a>
+  <div id="iosar" class="iosar" hidden>
+  <p>Open each view in AR</p>
+  <div class="iosgrid">
+    <a rel="ar" href="/assets/ar/pump.usdz"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23F5B321%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%202l9%205v10l-9%205-9-5V7z%22/%3E%3Cpath%20d%3D%22M12%2022V12M21%207l-9%205-9-5%22/%3E%3C/svg%3E" width="22" height="22" alt=""><span>Assembled</span></a>
+    <a rel="ar" href="/assets/ar/pump-explode.usdz"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23F5B321%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203v6M12%2015v6M5%2012H3M21%2012h-2M7%207l-1.5-1.5M17%2017l1.5%201.5%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22/%3E%3C/svg%3E" width="22" height="22" alt=""><span>Exploded</span></a>
+    <a rel="ar" href="/assets/ar/pump-cutaway.usdz"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23F5B321%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203a9%209%200%201%200%209%209h-9z%22/%3E%3Cpath%20d%3D%22M15%203.5A9%209%200%200%201%2020.5%209H15z%22/%3E%3C/svg%3E" width="22" height="22" alt=""><span>Cutaway</span></a>
+    <a rel="ar" href="/assets/ar/pump-flow.usdz"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23F5B321%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%208c3-3%206%203%209%200s6%203%209%200M3%2015c3-3%206%203%209%200s6%203%209%200%22/%3E%3C/svg%3E" width="22" height="22" alt=""><span>Flow</span></a>
+  </div>
+  <p class="sm">Each opens in Apple's AR viewer. Close it and tap another to switch.</p>
+</div>
   <a class="x" href="/3d-viewer/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h18M12 3v18"/><circle cx="12" cy="12" r="9"/></svg>Explore inside: exploded, cutaway, flow</a>
 </div>
 <div class="cta"><a class="p" href="/3d-product-videos/">See the 3D films</a><a class="s" href="https://wa.me/918197330612?text=Hi%2C%20I%20tried%20your%20AR%20demo">WhatsApp us</a></div>
@@ -118,12 +127,12 @@ function nativeAR(file,title){
 let xrOK=false, running=false;
 const alertBox=t=>{ const n=document.createElement('p'); n.className='heal'; n.textContent=t; document.querySelector('.stage').appendChild(n); setTimeout(()=>n.remove(),8000); };
 const ov=document.getElementById('xr'), msg=document.getElementById('xrmsg'), bar=ov.querySelector('.xr-bar'), pl=document.getElementById('xrplace');
-const AIM='Hold steady for a moment', FIXED='Fixed. Tap the floor to move it here · drag · pinch · twist';
+const AIM='Point at the floor and move the phone slowly', FIXED='Fixed. Tap the floor to move it here · drag · pinch · twist';
 let lastSay='';
 const say=t=>{ if(ui._err||ui._dbg||t===lastSay) return; lastSay=t; msg.textContent=t; };
 const ui={ overlay:ov, gesture:document.getElementById('xrgest'),
   setActive:m=>ov.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m)),
-  found:()=>{}, starting:()=>say(AIM),
+  found:()=>{}, starting:()=>say(AIM), locked:()=>{ lastSay=''; say('Locked to the floor'); setTimeout(()=>{ if(ui._placed) say(FIXED); },1800); },
   placed:p=>{ ui._placed=p; pl.hidden=true; bar.dataset.off=p?'0':'1'; say(p?FIXED:AIM); },
   tracking:(ok,placed)=>{ say(ok?(placed?FIXED:AIM):'Move your phone slowly so it can see the room'); },
   error:e=>{ ui._err=1; msg.textContent='Error: '+e; msg.classList.add('xr-err'); },
@@ -139,7 +148,7 @@ btn.addEventListener('click',()=>{
     nativeAR('/assets/ar/pump.glb','Pump (illustrative)'); return; }
   document.querySelector('.noar').style.display='block';
 });
-if(isIOS){ document.getElementById('iosx').hidden=false; }
+if(isIOS){ document.getElementById('iosar').hidden=false; document.getElementById('steps').innerHTML='<li><b>1</b><span>Tap <strong>View in your space</strong>, or one of the four AR views below.</span></li><li><b>2</b><span>Move your iPhone slowly until the pump appears on the floor.</span></li><li><b>3</b><span>Drag to move, pinch to resize, twist to turn. Close and tap <strong>Exploded</strong>, <strong>Cutaway</strong> or <strong>Flow</strong> to see inside.</span></li>'; }
 if(!isAndroid&&!isIOS){ btn.textContent='Open this page on your phone for AR'; btn.disabled=true; }
 </script>
 </body>

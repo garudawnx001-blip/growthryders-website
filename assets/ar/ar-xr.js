@@ -99,7 +99,7 @@
     const st = { ex: 0, cut: 0, flow: 0 }, goal = { ex: 0, cut: 0, flow: 0 };
     let placed = false, anchor = null, needAnchor = false, hitSource = null, touchSource = null, spinA = 0, turnGoal = 0, last = 0;
     let wantPlace = false, wantBring = false, tapAt = null, userScale = 1;
-    let floorY = null, floorReal = false, realNow = false, havePose = false, tracking = true, haveView = false, stable = 0;
+    let floorY = null, floorReal = false, realNow = false, havePose = false, tracking = true, haveView = false, stable = 0, startT = 0, estPlaced = false;
     let touchHit = null;                                  // last real surface point under a finger: {p, t}
     const EYE = 1.25;                                     // assumed phone height above the floor until the real floor is seen
     const pos = new T.Vector3(), target = new T.Vector3(), vp = new T.Vector3(), dir = new T.Vector3(), q = new T.Quaternion(), up = new T.Vector3();
@@ -175,8 +175,8 @@
     });
 
     setScale(1); setMode('assembled'); ui.placed(false); ui.starting && ui.starting();
-    if (ui.test) ui.test({ toScreen: (x, y, z) => { const o = {}; c3.set(x, y, z); toScreen(c3, o); return o; }, state: () => ({ pos: [pos.x, pos.y, pos.z].map(v => +v.toFixed(3)), scale: +userScale.toFixed(3), yaw: +turnGoal.toFixed(3), placed, anchor: !!anchor, floorReal, floorY: floorY === null ? null : +floorY.toFixed(3), vp: [vp.x, vp.y, vp.z].map(v => +v.toFixed(3)) }) });
-    function fix(msgReal) { placed = true; root.visible = true; reticle.visible = false; dropAnchor(); needAnchor = true; setRoot(); ui.placed(true, msgReal); }
+    if (ui.test) ui.test({ toScreen: (x, y, z) => { const o = {}; c3.set(x, y, z); toScreen(c3, o); return o; }, state: () => ({ pos: [pos.x, pos.y, pos.z].map(v => +v.toFixed(3)), scale: +userScale.toFixed(3), yaw: +turnGoal.toFixed(3), placed, anchor: !!anchor, floorReal, estPlaced, floorY: floorY === null ? null : +floorY.toFixed(3), vp: [vp.x, vp.y, vp.z].map(v => +v.toFixed(3)) }) });
+    function fix(msgReal) { estPlaced = !msgReal; placed = true; root.visible = true; reticle.visible = false; dropAnchor(); needAnchor = true; setRoot(); ui.placed(true, msgReal); }
 
     let errShown = false, frames = 0, hitCount = 0, pendingAnchor = null;
     renderer.setAnimationLoop((time, frame) => { try {
@@ -216,16 +216,18 @@
         // a tap on the floor puts the product exactly there (first placing and any time after)
         if (tapAt) {
           const tp = tapAt; tapAt = null; let done = false;
-          if (touchHit && Math.abs(touchHit.t - tp.t) < 700) { pos.copy(touchHit.p); floorY = pos.y; floorReal = true; done = true; }
+          let real = floorReal;
+          if (touchHit && Math.abs(touchHit.t - tp.t) < 700) { pos.copy(touchHit.p); floorY = pos.y; floorReal = true; real = true; done = true; }
           else if (floorPoint(tp.x, tp.y, floorY, hp3) && Math.hypot(hp3.x - vp.x, hp3.z - vp.z) < 7) { pos.copy(hp3); done = true; }
           else if (!placed) { pos.copy(target); done = true; }
-          if (done) { havePose = true; if (!placed) faceViewer(); fix(floorReal); }
+          if (done) { havePose = true; if (!placed) faceViewer(); fix(real); }
         }
-        if (wantBring) { wantBring = false; pos.copy(target); havePose = true; faceViewer(); fix(floorReal); }
+        if (wantBring) { wantBring = false; pos.copy(target); havePose = true; faceViewer(); fix(realNow || floorReal); }
         if (!placed) {
           // wait for tracking to settle, then put it in front of the person, already fixed (it never follows the phone)
-          stable = ok ? stable + 1 : 0;
-          if (stable >= 24 || (stable >= 8 && realNow) || wantPlace) { wantPlace = false; pos.copy(target); havePose = true; faceViewer(); fix(floorReal); }
+          stable = ok ? stable + 1 : 0; if (ok && !startT) startT = time;
+          // give the phone a moment to find the real floor (exact depth = rock steady); after 2.5 s place on the assumed floor
+          if ((stable >= 8 && realNow) || (stable >= 8 && time - startT > 2500) || wantPlace) { wantPlace = false; pos.copy(target); havePose = true; faceViewer(); fix(realNow); }
           else { root.visible = false; reticle.visible = false; }
         } else {
           wantPlace = false;
@@ -233,13 +235,23 @@
             try { if (frame.createAnchor && global.XRRigidTransform) { const mine = {}; anchor = null; pendingAnchor = mine;
               frame.createAnchor(new XRRigidTransform({ x: pos.x, y: pos.y, z: pos.z }), ref).then(a => { if (pendingAnchor === mine && placed && !(drag && drag.moved)) anchor = a; else if (a.delete) a.delete(); }).catch(() => {}); } } catch (e) {} }
           // locked: the anchor keeps it on the same real-world spot; nothing else moves it
+          // placed at an assumed depth and the phone now sees the real floor under it: move it along the line of sight onto
+          // that floor (it stays on the same spot on screen) so it no longer slides when viewed from above or the side
+          if (estPlaced && realNow && !drag && pos.y < vp.y - 0.1 && floorY < vp.y - 0.1) {
+            const k2 = (floorY - vp.y) / (pos.y - vp.y), nx = vp.x + (pos.x - vp.x) * k2, nz = vp.z + (pos.z - vp.z) * k2;
+            if (k2 > 0.4 && k2 < 2.5 && Math.hypot(nx - target.x, nz - target.z) < 0.8) { pos.set(nx, floorY, nz); setRoot(); estPlaced = false; dropAnchor(); needAnchor = true; ui.locked && ui.locked(); }
+          }
           if (anchor && !(drag && drag.moved) && frame.trackedAnchors && frame.trackedAnchors.has(anchor)) {
             const ap = frame.getPose(anchor.anchorSpace, ref);
-            if (ap && !ap.emulatedPosition) { pos.set(ap.transform.position.x, ap.transform.position.y, ap.transform.position.z); setRoot(); }
+            if (ap && !ap.emulatedPosition) {            // follow the anchor gently and ignore sub-millimetre noise, so it sits still
+              hp3.set(ap.transform.position.x, ap.transform.position.y, ap.transform.position.z); const dd = hp3.distanceTo(pos);
+              if (dd > 0.5) pos.copy(hp3); else if (dd > 0.0015) pos.lerp(hp3, 0.18);
+              setRoot();
+            }
           }
         }
       }
-      if (ui.debug && frames % 20 === 0) ui.debug('f' + frames + ' hits ' + hitCount + ' floor ' + (floorReal ? 'real' : 'est') + ' placed ' + placed + ' anchor ' + !!anchor + ' trk ' + tracking);
+      if (ui.debug && frames % 20 === 0) ui.debug('f' + frames + ' hits ' + hitCount + ' floor ' + (floorReal ? 'real' : 'est') + ' placed ' + placed + (estPlaced ? ' (est)' : '') + ' anchor ' + !!anchor + ' trk ' + tracking);
       step(B, st, goal, dt, time, turn, () => turnGoal, (v) => { spinA = v; }, spinA);
       renderer.render(scene, camera);
     } catch (e) { if (!errShown) { errShown = true; ui.error && ui.error('frame: ' + e.message); } } });
