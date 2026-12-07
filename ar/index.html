@@ -48,7 +48,7 @@ model-viewer{width:100%;height:100%;min-height:58svh;--poster-color:transparent;
 </section>
 <div class="stage">
   <model-viewer id="mv" src="/assets/ar/pump.glb" ios-src="/assets/ar/pump.usdz" alt="Illustrative 3D model of a vertical in-line pump"
-    ar ar-modes="webxr quick-look" ar-placement="floor" camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="800" rotation-per-second="18deg"
+    ar ar-modes="quick-look" ar-placement="floor" camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="800" rotation-per-second="18deg"
     camera-orbit="35deg 78deg 3.4m" max-camera-orbit="auto auto 6m" camera-target="0m 0.55m 0m" field-of-view="30deg" min-camera-orbit="auto auto 1.5m" shadow-intensity="1" shadow-softness="0.8" exposure="1.05" environment-image="neutral" interaction-prompt="none">
     <span slot="ar-button" hidden></span>
     <button id="arbtn" class="ar-btn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg>View in your space</button>
@@ -68,9 +68,8 @@ model-viewer{width:100%;height:100%;min-height:58svh;--poster-color:transparent;
 <div class="cta"><a class="p" href="/3d-product-videos/">See the 3D films</a><a class="s" href="https://wa.me/918197330612?text=Hi%2C%20I%20tried%20your%20AR%20demo">WhatsApp us</a></div>
 <p class="disc">All products shown are illustrative 3D models created by Growthryders for demonstration only. They do not represent any specific manufacturer's product. We build AR and photoreal 3D from your own CAD files.</p>
 <div id="help" class="help" hidden>
-  <p><b>AR didn't open?</b> Your scanner opened a mini-browser. Open this page in Chrome instead:</p>
+  <p><b>AR didn't open?</b> Open this page in Chrome and tap again:</p>
   <a class="hb" id="openchrome" href="#">Open in Chrome</a>
-  <button class="hb alt" id="webxrbtn" type="button" hidden>Try browser AR instead</button>
   <p class="sm">Still nothing? Install or update <a id="arcore" href="https://play.google.com/store/apps/details?id=com.google.ar.core">Google Play Services for AR</a>, then try again.</p>
 </div>
 <script>
@@ -79,8 +78,6 @@ const isAndroid=/Android/i.test(navigator.userAgent), isIOS=/iPhone|iPad|iPod/i.
 const ORIGIN=location.origin, PAGE=ORIGIN+'/ar/';
 const sv=(file,pkg,mode,title)=>'intent://arvr.google.com/scene-viewer/1.0?file='+encodeURIComponent(ORIGIN+file)+'&mode='+mode+'&resizable=true&title='+encodeURIComponent(title)+'#Intent;scheme=https;package='+pkg+';action=android.intent.action.VIEW;end;';
 document.getElementById('openchrome').href='intent://'+location.host+'/ar/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(PAGE)+';end;';
-let webxr=false;
-if(navigator.xr&&navigator.xr.isSessionSupported){ navigator.xr.isSessionSupported('immersive-ar').then(v=>{webxr=v}).catch(()=>{}); }
 // Android native AR: ARCore's viewer first, then the Google app's, then show help. Each tap starts fresh.
 function nativeAR(file,title){
   help.hidden=true; let left=false; const onHide=()=>{ if(document.visibilityState==='hidden') left=true; };
@@ -94,11 +91,6 @@ btn.addEventListener('click',async()=>{
   if(isAndroid){ nativeAR('/assets/ar/pump.glb','Pump (illustrative)'); return; }
   document.querySelector('.noar').style.display='block';
 });
-const wb=document.getElementById('webxrbtn');
-setTimeout(()=>{ if(isAndroid&&webxr) wb.hidden=false; },1500);
-wb.addEventListener('click',()=>{ mv.activateAR(); });
-// browser AR failed after starting: fall back to native AR on the next tap
-mv.addEventListener('ar-status',e=>{ if(e.detail.status==='failed'){ webxr=false; } });
 // exploded view in AR (Android); iPhone gets the interactive viewer instead
 const ax=document.getElementById('arx');
 if(isAndroid){ ax.hidden=false; ax.addEventListener('click',ev=>{ ev.preventDefault(); nativeAR('/assets/ar/pump-explode.glb','Exploded view (illustrative)'); }); }
