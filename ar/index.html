@@ -31,7 +31,7 @@ model-viewer{width:100%;height:100%;min-height:58svh;--poster-color:transparent;
 .steps{padding:16px 20px 6px;display:grid;gap:10px}
 .steps li{list-style:none;display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.4;color:#e9e4f1}
 .steps b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--plum);color:var(--gold);display:grid;place-items:center;font-size:13px}
-.help{margin:12px 20px 0;background:#2E1D4A;border:1.5px solid #F5B321;border-radius:16px;padding:14px 16px;font-size:14px;line-height:1.45;color:#e9e4f1}.help .hb{display:block;text-align:center;margin:10px 0;background:#F5B321;color:#170E22;font-weight:800;text-decoration:none;border-radius:999px;padding:12px}.help .sm{font-size:12.5px;color:#C9BEDA}.help a#arcore{color:#F5B321}.ar-btn:disabled{opacity:.7}.heal{position:absolute;left:12px;right:12px;top:52px;text-align:center;font-size:13px;color:#170E22;background:#F5B321;padding:10px 12px;border-radius:14px}.more{display:grid;gap:10px;padding:12px 20px 4px}.more .x{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;background:#2E1D4A;border:1.5px solid #4B2C73;border-radius:16px;padding:14px 16px;font-weight:700;font-size:15px}.more .x svg{width:22px;height:22px;color:#F5B321;flex:none}.cta{display:flex;gap:10px;padding:12px 20px 4px;flex-wrap:wrap}
+.help{margin:12px 20px 0;background:#2E1D4A;border:1.5px solid #F5B321;border-radius:16px;padding:14px 16px;font-size:14px;line-height:1.45;color:#e9e4f1}.help .hb{display:block;text-align:center;margin:10px 0;background:#F5B321;color:#170E22;font-weight:800;text-decoration:none;border-radius:999px;padding:12px}.help button.hb{width:100%;border:0;font:inherit;font-weight:800;cursor:pointer}.help .hb.alt{background:transparent;color:#fff;border:1.5px solid #C9BEDA}.help .sm{font-size:12.5px;color:#C9BEDA}.help a#arcore{color:#F5B321}.ar-btn:disabled{opacity:.7}.heal{position:absolute;left:12px;right:12px;top:52px;text-align:center;font-size:13px;color:#170E22;background:#F5B321;padding:10px 12px;border-radius:14px}.more{display:grid;gap:10px;padding:12px 20px 4px}.more .x{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;background:#2E1D4A;border:1.5px solid #4B2C73;border-radius:16px;padding:14px 16px;font-weight:700;font-size:15px}.more .x svg{width:22px;height:22px;color:#F5B321;flex:none}.cta{display:flex;gap:10px;padding:12px 20px 4px;flex-wrap:wrap}
 .cta a{flex:1 1 150px;text-align:center;text-decoration:none;border-radius:999px;padding:13px 16px;font-weight:800;font-size:14px}
 .cta .p{background:#fff;color:var(--ink)}.cta .s{border:2px solid var(--mist);color:#fff}
 .disc{padding:14px 20px 22px;font-size:11.5px;line-height:1.45;color:#9d92ae}
@@ -58,8 +58,8 @@ model-viewer{width:100%;height:100%;min-height:58svh;--poster-color:transparent;
 </div>
 <ol class="steps">
   <li><b>1</b><span>Tap <strong>View in your space</strong> and allow the camera.</span></li>
-  <li><b>2</b><span>Move your phone slowly over the floor until it finds the surface. Works best in good light on a patterned floor or rug, not a plain shiny tile.</span></li>
-  <li><b>3</b><span>The unit appears at real size. Drag with one finger to move it, twist with two fingers to rotate.</span></li>
+  <li><b>2</b><span>Move your phone slowly in a circle over the floor until the dots or grid appear, then tap where you want it. Good light and a patterned floor or rug work best.</span></li>
+  <li><b>3</b><span>It stays anchored at real size. Drag with one finger to move it, twist with two fingers to rotate, pinch to resize.</span></li>
 </ol>
 <div class="more">
   <a id="arx" class="x" href="#" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v6M12 15v6M5 12H3M21 12h-2M7 7l-1.5-1.5M17 17l1.5 1.5"/><circle cx="12" cy="12" r="3"/></svg>See it explode in AR</a>
@@ -70,6 +70,7 @@ model-viewer{width:100%;height:100%;min-height:58svh;--poster-color:transparent;
 <div id="help" class="help" hidden>
   <p><b>AR didn't open?</b> Your scanner opened a mini-browser. Open this page in Chrome instead:</p>
   <a class="hb" id="openchrome" href="#">Open in Chrome</a>
+  <button class="hb alt" id="webxrbtn" type="button" hidden>Try browser AR instead</button>
   <p class="sm">Still nothing? Install or update <a id="arcore" href="https://play.google.com/store/apps/details?id=com.google.ar.core">Google Play Services for AR</a>, then try again.</p>
 </div>
 <script>
@@ -90,12 +91,12 @@ function nativeAR(file,title){
 }
 btn.addEventListener('click',async()=>{
   if(isIOS){ if(mv.canActivateAR){ mv.activateAR(); } else { help.hidden=false; } return; }
-  if(isAndroid){
-    if(webxr){ try{ await mv.activateAR(); return; }catch(e){} }
-    nativeAR('/assets/ar/pump.glb','Pump (illustrative)'); return;
-  }
+  if(isAndroid){ nativeAR('/assets/ar/pump.glb','Pump (illustrative)'); return; }
   document.querySelector('.noar').style.display='block';
 });
+const wb=document.getElementById('webxrbtn');
+setTimeout(()=>{ if(isAndroid&&webxr) wb.hidden=false; },1500);
+wb.addEventListener('click',()=>{ mv.activateAR(); });
 // browser AR failed after starting: fall back to native AR on the next tap
 mv.addEventListener('ar-status',e=>{ if(e.detail.status==='failed'){ webxr=false; } });
 // exploded view in AR (Android); iPhone gets the interactive viewer instead
