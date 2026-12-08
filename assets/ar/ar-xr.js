@@ -60,25 +60,37 @@
 
     const order = ['casing', 'impeller', 'cover', 'seal', 'shaft', 'stool', 'motor', 'controller'];
     const localPlane = new T.Plane(new T.Vector3(0, 0, -1), 999);
-    built = { canvas, renderer, scene, camera, root, turn, rig, pump, plane, parts, order, localPlane, D, Y0, fg, fm, fpos, seeds, NF, reticle, scr };
+    // the section plane costs the phone's graphics chip on every pixel, so it is only switched on while a cut is showing
+    const clipMats = []; rig.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach(m => { if (m.clippingPlanes && m.clippingPlanes.length && clipMats.indexOf(m) < 0) { m.userData.cp = m.clippingPlanes; clipMats.push(m); } }); });
+    scr.draw({ big: '1,620 rpm', rows: [['FLOW', '80 %'], ['POWER', '4.6 kW'], ['MODE', 'SENSORLESS']], bar: 0.8 });
+    built = { canvas, renderer, scene, camera, root, turn, rig, pump, plane, parts, order, localPlane, D, Y0, fg, fm, fpos, seeds, NF, reticle, scr, clipMats, clipOn: true, tmp: new T.Vector3() };
+    // build every shader now (with and without the cut) so nothing has to be prepared the moment the product appears
+    try {
+      renderer.setSize(8, 8, false); root.visible = true; root.matrix.identity(); root.matrixWorldNeedsUpdate = true; fm.opacity = 0.5;
+      const wc = new T.PerspectiveCamera(45, 1, 0.01, 50); wc.position.set(1.4, 1.1, 2.0); wc.lookAt(0, 0.5, 0);
+      setClip(built, true); renderer.render(scene, wc); setClip(built, false); renderer.render(scene, wc);
+      fm.opacity = 0; root.visible = false; renderer.setSize(global.innerWidth, global.innerHeight);
+    } catch (e) {}
     return built;
   }
 
+  function setClip(B, on) { if (B.clipOn === on) return; B.clipOn = on; for (let i = 0; i < B.clipMats.length; i++) { const m = B.clipMats[i]; m.clippingPlanes = on ? m.userData.cp : null; } }
   // per-frame model update, shared by AR and the off-device preview
   function step(B, st, goal, dt, time, turn, getTurn, setSpin, spinA) {
-    const { rig, plane, parts, order, localPlane, D, root } = B; const tmp = new T.Vector3();
+    const { rig, plane, parts, order, localPlane, D, root } = B; const tmp = B.tmp;
       // smooth mode changes
       const k = 1 - Math.exp(-dt * 3.0);
       for (const key in st) { const d = goal[key] - st[key]; st[key] = Math.abs(d) > 1e-3 ? st[key] + d * k : goal[key]; }
       turn.rotation.y += (getTurn() - turn.rotation.y) * k;
       // staggered explode, bottom to top; lift so the casing never goes under the floor
-      order.forEach((n, i) => { const p = parts[n], e = ease((st.ex - i * 0.035) / (1 - 0.035 * 7)); p.obj.position.copy(p.home).addScaledVector(p.ex, e); });
+      for (let i = 0; i < order.length; i++) { const p = parts[order[i]], e = ease((st.ex - i * 0.035) / (1 - 0.035 * 7)); p.obj.position.copy(p.home).addScaledVector(p.ex, e); }
       rig.position.y = 1.6 * ease(st.ex);
       // section plane follows the anchored model
       const cut = ease(st.cut);
-      localPlane.constant = cut > 0.002 ? lerp(4.2, 0.0, cut) : 999;
+      const cutting = cut > 0.002;
+      setClip(B, cutting);
       root.updateMatrixWorld(true);
-      plane.copy(localPlane).applyMatrix4(rig.matrixWorld);
+      if (cutting) { localPlane.constant = lerp(4.2, 0.0, cut); plane.copy(localPlane).applyMatrix4(rig.matrixWorld); }
       // impeller spins when you can see inside
       if (st.cut > 0.01 || st.ex > 0.01) { spinA += dt * 9; setSpin(spinA); parts.impeller.obj.rotation.y = spinA; parts.shaft.obj.rotation.y = spinA; }
       // water flow
@@ -88,7 +100,6 @@
         for (let i = 0; i < B.NF; i++) { const u = (B.seeds[i] + t * 0.14) % 1; A.pumpFlowPoint(u, B.seeds[(i * 7) % B.NF], tmp, D); B.fpos[i * 3] = tmp.x; B.fpos[i * 3 + 1] = tmp.y; B.fpos[i * 3 + 2] = tmp.z; }
         B.fg.attributes.position.needsUpdate = true;
       }
-      B.scr.draw({ big: '1,620 rpm', rows: [['FLOW', '80 %'], ['POWER', '4.6 kW'], ['MODE', 'SENSORLESS']], bar: 0.8 });
   }
   const MODES = { assembled: { ex: 0, cut: 0, flow: 0 }, exploded: { ex: 1, cut: 0, flow: 0 }, cutaway: { ex: 0, cut: 1, flow: 0 }, flow: { ex: 0, cut: 1, flow: 1 } };
 
@@ -108,7 +119,7 @@
 
     // hit-test is optional: the product shows and can be placed even if the phone never detects the floor
     const session = await navigator.xr.requestSession('immersive-ar', {
-      optionalFeatures: ['hit-test', 'dom-overlay', 'anchors', 'light-estimation'],
+      optionalFeatures: ['hit-test', 'dom-overlay', 'anchors'],
       domOverlay: { root: ui.overlay }
     });
     renderer.xr.setReferenceSpaceType('local');
@@ -179,13 +190,26 @@
     function fix(msgReal) { estPlaced = !msgReal; placed = true; root.visible = true; reticle.visible = false; dropAnchor(); needAnchor = true; setRoot(); ui.placed(true, msgReal); }
 
     let errShown = false, frames = 0, hitCount = 0, pendingAnchor = null;
+    // keeps the picture fluid: if frames start arriving late, draw the product a little softer; sharpen again when there is room
+    let vscale = 0.75, ema = 0, best = 0, slowN = 0, fastN = 0, hold = 45, worst = 0, jsMs = 0;
+    const getTurn = () => turnGoal, setSpin = (v) => { spinA = v; };
     renderer.setAnimationLoop((time, frame) => { try {
-      frames++;
-      const dt = last ? Math.min(0.05, (time - last) / 1000) : 0.016; last = time;
+      frames++; const js0 = performance.now();
+      const raw = last ? time - last : 0;
+      const dt = last ? Math.min(0.05, raw / 1000) : 0.016; last = time;
+      if (raw > 0 && raw < 400) {
+        ema = ema ? ema * 0.9 + raw * 0.1 : raw; if (raw > worst) worst = raw;
+        if (frames > 40 && (!best || ema < best)) best = ema;
+        if (hold > 0) hold--; else if (best) {
+          if (ema > best * 1.2) { fastN = 0; if (++slowN > 18 && vscale > 0.5) { vscale = Math.max(0.5, vscale - 0.1); slowN = 0; hold = 40; } }
+          else if (ema < best * 1.07) { slowN = 0; if (++fastN > 300 && vscale < 0.85) { vscale = Math.min(0.85, vscale + 0.05); fastN = 0; hold = 40; } }
+          else { slowN = 0; fastN = 0; }
+        }
+      }
       const ref = renderer.xr.getReferenceSpace();
       const vpose = frame && ref ? frame.getViewerPose(ref) : null;
       // render at a resolution the phone can hold smoothly
-      if (vpose) { for (let i = 0; i < vpose.views.length; i++) { const v = vpose.views[i]; if (v.requestViewportScale) { try { v.requestViewportScale(Math.max(0.5, Math.min(0.85, v.recommendedViewportScale || 0.75))); } catch (e) {} } } }
+      if (vpose) { for (let i = 0; i < vpose.views.length; i++) { const v = vpose.views[i]; if (v.requestViewportScale) { try { v.requestViewportScale(Math.max(0.5, Math.min(vscale, v.recommendedViewportScale || 1))); } catch (e) {} } } }
       const ok = !!vpose && !vpose.emulatedPosition;
       if (ok !== tracking) { tracking = ok; ui.tracking && ui.tracking(ok, placed); }
       if (vpose) {
@@ -195,7 +219,7 @@
         if (floorY === null) floorY = vp.y - EYE;
         // real floor where the phone is pointing, when the phone can see one
         realNow = false;
-        if (hitSource) {
+        if (hitSource && (!placed || estPlaced || wantBring || tapAt)) {   // once it is locked on the real floor there is nothing to look up each frame
           const hits = frame.getHitTestResults(hitSource); hitCount = hits.length;
           for (let i = 0; i < hits.length && !realNow; i++) {
             const hp = hits[i].getPose(ref); if (!hp) continue; hm.fromArray(hp.transform.matrix);
@@ -203,7 +227,7 @@
           }
         }
         // real surface under a finger, when the phone can see one
-        if (touchSource && frame.getHitTestResultsForTransientInput) {
+        if (touchSource && frame.getHitTestResultsForTransientInput && (pts.size > 0 || tapAt)) {
           const tr = frame.getHitTestResultsForTransientInput(touchSource);
           for (let i = 0; i < tr.length; i++) { const r0 = tr[i].results && tr[i].results[0]; const hp = r0 && r0.getPose(ref); if (!hp) continue; hm.fromArray(hp.transform.matrix);
             if (isFloor(hm, hp.transform.position.y)) touchHit = { p: new T.Vector3(hp.transform.position.x, hp.transform.position.y, hp.transform.position.z), t: performance.now() }; }
@@ -251,9 +275,10 @@
           }
         }
       }
-      if (ui.debug && frames % 20 === 0) ui.debug('f' + frames + ' hits ' + hitCount + ' floor ' + (floorReal ? 'real' : 'est') + ' placed ' + placed + (estPlaced ? ' (est)' : '') + ' anchor ' + !!anchor + ' trk ' + tracking);
-      step(B, st, goal, dt, time, turn, () => turnGoal, (v) => { spinA = v; }, spinA);
+      step(B, st, goal, dt, time, turn, getTurn, setSpin, spinA);
       renderer.render(scene, camera);
+      jsMs = jsMs * 0.9 + (performance.now() - js0) * 0.1;
+      if (ui.debug && frames % 30 === 0) { ui.debug((ema ? Math.round(1000 / ema) : 0) + ' fps · worst ' + Math.round(worst) + ' ms · work ' + jsMs.toFixed(1) + ' ms · res ' + Math.round(vscale * 100) + '% · floor ' + (floorReal ? 'real' : 'est') + (estPlaced ? ' (est)' : '') + ' · anchor ' + (anchor ? 'y' : 'n')); worst = 0; }
     } catch (e) { if (!errShown) { errShown = true; ui.error && ui.error('frame: ' + e.message); } } });
   }
 
